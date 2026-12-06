@@ -323,13 +323,13 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setSpeed(s: Float) {
+    fun changeSpeed(s: Float) {
         val v = (s * 20f).roundToInt() / 20f
         speed = v
         controller?.setPlaybackParameters(PlaybackParameters(v, pitchFor(semitones)))
     }
 
-    fun setSemitones(n: Int) {
+    fun changeSemitones(n: Int) {
         val v = n.coerceIn(-12, 12)
         semitones = v
         controller?.setPlaybackParameters(PlaybackParameters(speed, pitchFor(v)))

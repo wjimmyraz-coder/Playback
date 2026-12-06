@@ -174,11 +174,11 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Vitesse", Modifier.weight(1f))
                     Text("${"%.2f".format(vm.speed)}×", color = primary, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = { vm.setSpeed(1f) }) { Text("Reset") }
+                    TextButton(onClick = { vm.changeSpeed(1f) }) { Text("Reset") }
                 }
                 Slider(
                     value = vm.speed,
-                    onValueChange = { vm.setSpeed(it) },
+                    onValueChange = { vm.changeSpeed(it) },
                     valueRange = 0.5f..1.5f,
                     steps = 19
                 )
@@ -186,14 +186,14 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                 // Tonalité
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Tonalité", Modifier.weight(1f))
-                    IconButton(onClick = { vm.setSemitones(vm.semitones - 1) }) { Icon(Icons.Default.Remove, "Moins") }
+                    IconButton(onClick = { vm.changeSemitones(vm.semitones - 1) }) { Icon(Icons.Default.Remove, "Moins") }
                     Text(
                         (if (vm.semitones > 0) "+" else "") + vm.semitones,
                         color = primary,
                         fontWeight = FontWeight.SemiBold
                     )
-                    IconButton(onClick = { vm.setSemitones(vm.semitones + 1) }) { Icon(Icons.Default.Add, "Plus") }
-                    TextButton(onClick = { vm.setSemitones(0) }) { Text("Reset") }
+                    IconButton(onClick = { vm.changeSemitones(vm.semitones + 1) }) { Icon(Icons.Default.Add, "Plus") }
+                    TextButton(onClick = { vm.changeSemitones(0) }) { Text("Reset") }
                 }
 
                 // Boucle A-B
