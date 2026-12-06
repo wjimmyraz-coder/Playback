@@ -1,0 +1,378 @@
+package com.jimpraise.instru
+
+import android.app.Application
+import android.content.ComponentName
+import android.net.Uri
+import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.ln
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
+class AppViewModel(private val app: Application) : AndroidViewModel(app) {
+    private val prefs = Prefs(app)
+    private val lib = Library(app)
+
+    // ---- Fiarovana ----
+    var hasPin by mutableStateOf(prefs.hasPin())
+    var locked by mutableStateOf(true)
+    var biometricEnabled by mutableStateOf(prefs.biometricEnabled)
+    var lockDelaySec by mutableStateOf(prefs.lockDelaySec)
+    var blockScreenshots by mutableStateOf(prefs.blockScreenshots)
+    var themeMode by mutableStateOf(prefs.theme)
+
+    var skipNextLock = false
+    private var backgroundedAt = 0L
+    private var failed = 0
+    private var lockoutUntil = 0L
+
+    // ---- Bibliotheka ----
+    var tracks by mutableStateOf<List<Track>>(emptyList())
+    var importing by mutableStateOf(false)
+    var message by mutableStateOf<String?>(null)
+
+    // ---- Player ----
+    var currentId by mutableStateOf<String?>(null)
+    var isPlaying by mutableStateOf(false)
+    var positionMs by mutableStateOf(0L)
+    var durationMs by mutableStateOf(0L)
+    var repeatMode by mutableStateOf(Player.REPEAT_MODE_OFF)
+    var shuffle by mutableStateOf(false)
+    var speed by mutableStateOf(1f)
+    var semitones by mutableStateOf(0)
+    var loopA by mutableStateOf(-1L)
+    var loopB by mutableStateOf(-1L)
+    var sleepRemaining by mutableStateOf(0)
+
+    private var controller: MediaController? = null
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var sleepJob: Job? = null
+
+    val currentTrack: Track? get() = tracks.firstOrNull { it.id == currentId }
+
+    private val listener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            this@AppViewModel.isPlaying = isPlaying
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            currentId = mediaItem?.mediaId?.takeIf { it.isNotEmpty() }
+            loopA = -1L
+            loopB = -1L
+            positionMs = 0L
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            this@AppViewModel.repeatMode = repeatMode
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            shuffle = shuffleModeEnabled
+        }
+
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+            speed = playbackParameters.speed
+            semitones = (12.0 * ln(playbackParameters.pitch.toDouble()) / ln(2.0)).roundToInt()
+        }
+    }
+
+    init {
+        tracks = lib.load()
+        connect()
+        viewModelScope.launch {
+            while (true) {
+                delay(250)
+                tick()
+            }
+        }
+    }
+
+    private fun connect() {
+        val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
+        val future = MediaController.Builder(app, token).buildAsync()
+        controllerFuture = future
+        future.addListener({
+            try {
+                val c = future.get()
+                controller = c
+                c.addListener(listener)
+                isPlaying = c.isPlaying
+                currentId = c.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() }
+                repeatMode = c.repeatMode
+                shuffle = c.shuffleModeEnabled
+                speed = c.playbackParameters.speed
+                semitones = (12.0 * ln(c.playbackParameters.pitch.toDouble()) / ln(2.0)).roundToInt()
+            } catch (e: Exception) {
+                message = "Lecteur indisponible"
+            }
+        }, ContextCompat.getMainExecutor(app))
+    }
+
+    private fun tick() {
+        val c = controller ?: return
+        positionMs = c.currentPosition
+        val d = c.duration
+        durationMs = if (d > 0) d else (currentTrack?.durationMs ?: 0L)
+        if (loopA >= 0 && loopB > loopA && c.isPlaying && positionMs >= loopB) {
+            c.seekTo(loopA)
+        }
+    }
+
+    // ================= Fiarovana =================
+
+    fun onBackgrounded() {
+        backgroundedAt = SystemClock.elapsedRealtime()
+    }
+
+    fun onForegrounded() {
+        if (skipNextLock) {
+            skipNextLock = false
+            return
+        }
+        val away = SystemClock.elapsedRealtime() - backgroundedAt
+        if (hasPin && !locked && away >= lockDelaySec * 1000L) locked = true
+    }
+
+    fun lockNow() {
+        if (hasPin) locked = true
+    }
+
+    fun createPin(pin: String) {
+        prefs.setPin(pin)
+        hasPin = true
+        locked = false
+    }
+
+    /** Miverina null raha tafita, raha tsy izany dia hafatra diso. */
+    fun tryUnlock(pin: String): String? {
+        val now = SystemClock.elapsedRealtime()
+        if (now < lockoutUntil) {
+            return "Miandrasa ${((lockoutUntil - now) / 1000) + 1} segondra"
+        }
+        return if (prefs.checkPin(pin)) {
+            failed = 0
+            locked = false
+            null
+        } else {
+            failed++
+            if (failed >= 5) {
+                failed = 0
+                lockoutUntil = now + 30_000
+                "Diso indrindra. Miandrasa 30 segondra."
+            } else {
+                "PIN diso (${5 - failed} fanandramana sisa)"
+            }
+        }
+    }
+
+    fun unlockWithBiometric() {
+        failed = 0
+        locked = false
+    }
+
+    fun changePin(old: String, new: String): Boolean {
+        if (!prefs.checkPin(old)) return false
+        prefs.setPin(new)
+        return true
+    }
+
+    fun updateBiometric(v: Boolean) {
+        biometricEnabled = v
+        prefs.biometricEnabled = v
+    }
+
+    fun updateLockDelay(sec: Int) {
+        lockDelaySec = sec
+        prefs.lockDelaySec = sec
+    }
+
+    fun updateTheme(mode: Int) {
+        themeMode = mode
+        prefs.theme = mode
+    }
+
+    fun updateBlockScreenshots(v: Boolean) {
+        blockScreenshots = v
+        prefs.blockScreenshots = v
+    }
+
+    // ================= Bibliotheka =================
+
+    fun importUris(uris: List<Uri>) {
+        viewModelScope.launch {
+            importing = true
+            val added = withContext(Dispatchers.IO) { uris.mapNotNull { lib.importUri(it) } }
+            tracks = tracks + added
+            persist()
+            importing = false
+            message = if (added.size == uris.size) "${added.size} audio nampidirina"
+            else "${added.size}/${uris.size} nampidirina (MP3 sy WAV ihany)"
+        }
+    }
+
+    private fun persist() {
+        val snapshot = tracks
+        viewModelScope.launch(Dispatchers.IO) { lib.save(snapshot) }
+    }
+
+    fun toggleFavorite(t: Track) {
+        tracks = tracks.map { if (it.id == t.id) it.copy(favorite = !it.favorite) else it }
+        persist()
+    }
+
+    fun rename(t: Track, title: String) {
+        val clean = title.trim()
+        if (clean.isEmpty()) return
+        tracks = tracks.map { if (it.id == t.id) it.copy(title = clean) else it }
+        persist()
+    }
+
+    fun delete(t: Track) {
+        controller?.let { c ->
+            for (i in c.mediaItemCount - 1 downTo 0) {
+                if (c.getMediaItemAt(i).mediaId == t.id) c.removeMediaItem(i)
+            }
+            if (c.mediaItemCount == 0) currentId = null
+        }
+        tracks = tracks.filter { it.id != t.id }
+        persist()
+        viewModelScope.launch(Dispatchers.IO) { lib.delete(t) }
+    }
+
+    fun deleteAll() {
+        controller?.clearMediaItems()
+        currentId = null
+        tracks = emptyList()
+        persist()
+        viewModelScope.launch(Dispatchers.IO) { lib.deleteAll() }
+    }
+
+    fun storageBytes(): Long = lib.totalSize()
+
+    // ================= Player =================
+
+    private fun pitchFor(semi: Int): Float = 2.0.pow(semi / 12.0).toFloat()
+
+    fun play(list: List<Track>, index: Int) {
+        val c = controller ?: run {
+            message = "Lecteur tsy vonona"
+            return
+        }
+        val items = list.map { t ->
+            MediaItem.Builder()
+                .setMediaId(t.id)
+                .setUri(Uri.fromFile(lib.fileOf(t)))
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(t.title)
+                        .setArtist("Jim Praise Instru")
+                        .build()
+                )
+                .build()
+        }
+        c.setMediaItems(items, index, 0L)
+        c.prepare()
+        c.play()
+    }
+
+    fun togglePlay() {
+        val c = controller ?: return
+        if (c.isPlaying) c.pause() else c.play()
+    }
+
+    fun next() {
+        controller?.seekToNext()
+    }
+
+    fun prev() {
+        controller?.seekToPrevious()
+    }
+
+    fun seekTo(ms: Long) {
+        controller?.seekTo(ms)
+        positionMs = ms
+    }
+
+    fun toggleShuffle() {
+        controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+    }
+
+    fun cycleRepeat() {
+        val c = controller ?: return
+        c.repeatMode = when (c.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+    }
+
+    fun setSpeed(s: Float) {
+        val v = (s * 20f).roundToInt() / 20f
+        speed = v
+        controller?.setPlaybackParameters(PlaybackParameters(v, pitchFor(semitones)))
+    }
+
+    fun setSemitones(n: Int) {
+        val v = n.coerceIn(-12, 12)
+        semitones = v
+        controller?.setPlaybackParameters(PlaybackParameters(speed, pitchFor(v)))
+    }
+
+    fun markA() {
+        loopA = positionMs
+        if (loopB <= loopA) loopB = -1L
+    }
+
+    fun markB() {
+        if (loopA >= 0 && positionMs > loopA) {
+            loopB = positionMs
+        } else {
+            message = "Alaharo aloha ny point A"
+        }
+    }
+
+    fun clearLoop() {
+        loopA = -1L
+        loopB = -1L
+    }
+
+    fun setSleep(minutes: Int) {
+        sleepJob?.cancel()
+        if (minutes <= 0) {
+            sleepRemaining = 0
+            return
+        }
+        sleepRemaining = minutes * 60
+        sleepJob = viewModelScope.launch {
+            while (sleepRemaining > 0) {
+                delay(1000)
+                sleepRemaining--
+            }
+            controller?.pause()
+            message = "Minuteur vita: namaha ny lecture"
+        }
+    }
+
+    override fun onCleared() {
+        controller?.removeListener(listener)
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        super.onCleared()
+    }
+}
