@@ -46,6 +46,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     // ---- Bibliotheka ----
     var tracks by mutableStateOf<List<Track>>(emptyList())
     var importing by mutableStateOf(false)
+    /** Sokajy handraisana ny audio ampidirina amin'ny picker. */
+    var importCategory by mutableStateOf(Cat.COMPLETS)
     var message by mutableStateOf<String?>(null)
 
     // ---- Player ----
@@ -218,12 +220,38 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun importUris(uris: List<Uri>) {
         viewModelScope.launch {
             importing = true
-            val added = withContext(Dispatchers.IO) { uris.mapNotNull { lib.importUri(it) } }
+            val cat = importCategory
+            val added = withContext(Dispatchers.IO) { uris.mapNotNull { lib.importUri(it, cat) } }
             tracks = tracks + added
             persist()
             importing = false
             message = if (added.size == uris.size) "${added.size} audio nampidirina"
             else "${added.size}/${uris.size} nampidirina (MP3 sy WAV ihany)"
+        }
+    }
+
+    /** Copie (tsy afindra) ny playbacks voafantina any amin'ny Playbacks concert, tsy misy doublon. */
+    fun copyToConcert(ids: Set<String>) {
+        if (importing || ids.isEmpty()) return
+        importing = true
+        viewModelScope.launch {
+            val concert = tracks.filter { it.category == Cat.CONCERT }
+            val sources = tracks.filter { it.category == Cat.COMPLETS && it.id in ids }
+            fun isDup(t: Track) = concert.any {
+                it.sourceId == t.id ||
+                    (it.title.equals(t.title, true) && it.ext == t.ext && it.durationMs == t.durationMs)
+            }
+            val toCopy = sources.filter { !isDup(it) }
+            val added = withContext(Dispatchers.IO) { toCopy.mapNotNull { lib.copyAs(it, Cat.CONCERT) } }
+            tracks = tracks + added
+            persist()
+            importing = false
+            val dup = sources.size - toCopy.size
+            message = when {
+                added.isEmpty() && dup > 0 -> "Efa ao amin'ny Playbacks concert rehetra ($dup doublon)"
+                dup > 0 -> "${added.size} nakopia · $dup efa ao (doublon tsy nampidirina)"
+                else -> "${added.size} nakopia tany amin'ny Playbacks concert"
+            }
         }
     }
 

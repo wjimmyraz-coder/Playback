@@ -9,13 +9,23 @@ import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
+/** Sokajy: 0 = Playbacks complets, 1 = Playbacks concert. */
+object Cat {
+    const val COMPLETS = 0
+    const val CONCERT = 1
+    fun label(c: Int) = if (c == CONCERT) "Playbacks concert" else "Playbacks complets"
+}
+
 data class Track(
     val id: String,
     val title: String,
     val ext: String,
     val durationMs: Long,
     val favorite: Boolean = false,
-    val addedAt: Long = System.currentTimeMillis()
+    val addedAt: Long = System.currentTimeMillis(),
+    val category: Int = Cat.COMPLETS,
+    /** Id an'ilay original raha copie avy any amin'ny Playbacks complets. */
+    val sourceId: String? = null
 )
 
 /** Bibliotheka: ny audio dia ampidirina (copy) ao anatin'ny stockage pribé an'ny app. */
@@ -38,7 +48,9 @@ class Library(private val ctx: Context) {
                     ext = o.getString("ext"),
                     durationMs = o.optLong("dur"),
                     favorite = o.optBoolean("fav"),
-                    addedAt = o.optLong("added")
+                    addedAt = o.optLong("added"),
+                    category = o.optInt("cat", Cat.COMPLETS),
+                    sourceId = if (o.has("src")) o.getString("src") else null
                 )
             }.filter { fileOf(it).exists() }
         }
@@ -57,12 +69,14 @@ class Library(private val ctx: Context) {
                     .put("dur", it.durationMs)
                     .put("fav", it.favorite)
                     .put("added", it.addedAt)
+                    .put("cat", it.category)
+                    .apply { it.sourceId?.let { src -> put("src", src) } }
             )
         }
         index.writeText(arr.toString())
     }
 
-    fun importUri(uri: Uri): Track? {
+    fun importUri(uri: Uri, category: Int = Cat.COMPLETS): Track? {
         val name = displayName(uri) ?: "audio"
         val mime = ctx.contentResolver.getType(uri) ?: ""
         val ext = when {
@@ -73,7 +87,7 @@ class Library(private val ctx: Context) {
             else -> return null
         }
         val id = UUID.randomUUID().toString()
-        val draft = Track(id, name.substringBeforeLast('.', name), ext, 0L)
+        val draft = Track(id, name.substringBeforeLast('.', name), ext, 0L, category = category)
         val out = fileOf(draft)
         try {
             val input = ctx.contentResolver.openInputStream(uri) ?: return null
@@ -91,6 +105,25 @@ class Library(private val ctx: Context) {
         } catch (_: Exception) {
         }
         return draft.copy(durationMs = dur)
+    }
+
+    /** Copie tena izy: fichier vaovao misaraka amin'ny original (fafana tsy mifandray). */
+    fun copyAs(src: Track, category: Int): Track? {
+        val copy = src.copy(
+            id = UUID.randomUUID().toString(),
+            favorite = false,
+            addedAt = System.currentTimeMillis(),
+            category = category,
+            sourceId = src.id
+        )
+        val out = fileOf(copy)
+        return try {
+            fileOf(src).copyTo(out, overwrite = false)
+            copy
+        } catch (e: Exception) {
+            out.delete()
+            null
+        }
     }
 
     private fun displayName(uri: Uri): String? = try {

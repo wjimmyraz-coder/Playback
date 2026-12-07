@@ -20,6 +20,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
@@ -36,6 +40,11 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TriStateCheckbox
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -115,6 +124,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf(Screen.LIBRARY) }
+    var libCategory by remember { mutableStateOf<Int?>(null) }
     var showPlayer by remember { mutableStateOf(false) }
     val snack = remember { SnackbarHostState() }
 
@@ -130,8 +140,13 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
         PlayerScreen(vm, onClose = { showPlayer = false })
     } else {
         fun go(s: Screen) {
+            if (s == Screen.LIBRARY) libCategory = null
             screen = s
             scope.launch { drawerState.close() }
+        }
+
+        if (screen == Screen.LIBRARY && libCategory != null) {
+            BackHandler { libCategory = null }
         }
 
         ModalNavigationDrawer(
@@ -204,10 +219,21 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
             modifier = Modifier.paint(painterResource(R.drawable.bg_jim), sizeToIntrinsics = false, contentScale = ContentScale.Crop, alpha = 0.35f),
                 topBar = {
                     TopAppBar(
-                        title = { Text(screen.label) },
+                        title = {
+                            Text(
+                                if (screen == Screen.LIBRARY && libCategory != null) Cat.label(libCategory!!)
+                                else screen.label
+                            )
+                        },
                         navigationIcon = {
-                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                Icon(Icons.Default.Menu, "Menu")
+                            if (screen == Screen.LIBRARY && libCategory != null) {
+                                IconButton(onClick = { libCategory = null }) {
+                                    Icon(Icons.Default.ArrowBack, "Retour")
+                                }
+                            } else {
+                                IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                    Icon(Icons.Default.Menu, "Menu")
+                                }
                             }
                         }
                     )
@@ -217,9 +243,12 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                     vm.currentTrack?.let { MiniPlayer(vm, it) { showPlayer = true } }
                 },
                 floatingActionButton = {
-                    if (screen == Screen.LIBRARY) {
+                    if (screen == Screen.LIBRARY && libCategory != null) {
                         ExtendedFloatingActionButton(
-                            onClick = onPick,
+                            onClick = {
+                                vm.importCategory = libCategory ?: Cat.COMPLETS
+                                onPick()
+                            },
                             icon = { Icon(Icons.Default.Add, null) },
                             text = { Text("Ajouter MP3 / WAV") }
                         )
@@ -228,8 +257,12 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
             ) { pad ->
                 Box(Modifier.padding(pad).fillMaxSize()) {
                     when (screen) {
-                        Screen.LIBRARY -> TrackListScreen(vm, false) { showPlayer = true }
-                        Screen.FAVORITES -> TrackListScreen(vm, true) { showPlayer = true }
+                        Screen.LIBRARY -> {
+                            val c = libCategory
+                            if (c == null) LibraryHome(vm) { libCategory = it }
+                            else TrackListScreen(vm, c, false) { showPlayer = true }
+                        }
+                        Screen.FAVORITES -> TrackListScreen(vm, null, true) { showPlayer = true }
                         Screen.SETTINGS -> SettingsScreen(vm, bioHardware)
                         Screen.ABOUT -> AboutScreen()
                     }
@@ -269,17 +302,22 @@ private fun QuickSwitch(label: String, checked: Boolean, enabled: Boolean, onCha
 }
 
 @Composable
-fun TrackListScreen(vm: AppViewModel, favoritesOnly: Boolean, onOpenPlayer: () -> Unit) {
+fun TrackListScreen(vm: AppViewModel, category: Int?, favoritesOnly: Boolean, onOpenPlayer: () -> Unit) {
     var query by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    val selectable = category == Cat.COMPLETS
     var toRename by remember { mutableStateOf<Track?>(null) }
     var toDelete by remember { mutableStateOf<Track?>(null) }
 
-    val base = if (favoritesOnly) vm.tracks.filter { it.favorite } else vm.tracks
+    val inCat = if (category == null) vm.tracks else vm.tracks.filter { it.category == category }
+    val base = if (favoritesOnly) inCat.filter { it.favorite } else inCat
     val list = base.filter { it.title.contains(query, ignoreCase = true) }
+    // ny voafantina izay mbola misy ihany
+    val validSelected = selected.filter { id -> inCat.any { it.id == id } }.toSet()
 
     Column(Modifier.fillMaxSize()) {
         if (vm.importing) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (vm.tracks.isNotEmpty()) {
+        if (inCat.isNotEmpty()) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -291,11 +329,51 @@ fun TrackListScreen(vm: AppViewModel, favoritesOnly: Boolean, onOpenPlayer: () -
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             )
         }
+        if (selectable && inCat.isNotEmpty()) {
+            val allIds = list.map { it.id }.toSet()
+            val state = when {
+                validSelected.isEmpty() -> ToggleableState.Off
+                allIds.isNotEmpty() && validSelected.containsAll(allIds) -> ToggleableState.On
+                else -> ToggleableState.Indeterminate
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TriStateCheckbox(
+                    state = state,
+                    onClick = {
+                        selected = if (state == ToggleableState.On) validSelected - allIds
+                        else validSelected + allIds
+                    }
+                )
+                Text(
+                    if (validSelected.isEmpty()) "Tout sélectionner" else "${validSelected.size} voafantina",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Button(
+                    enabled = validSelected.isNotEmpty() && !vm.importing,
+                    onClick = {
+                        vm.copyToConcert(validSelected)
+                        selected = emptySet()
+                    }
+                ) {
+                    Icon(Icons.Default.ContentCopy, null, Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text("Copier vers Playbacks concert")
+                }
+            }
+            HorizontalDivider()
+        }
         if (list.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(
                     when {
-                        vm.tracks.isEmpty() -> "Tsy mbola misy audio.\nAtsofohy ny « Ajouter MP3 / WAV » hampidirana azy."
+                        inCat.isEmpty() && favoritesOnly -> "Tsy mbola misy favori."
+                        inCat.isEmpty() -> "Tsy mbola misy audio ao amin'ny ${Cat.label(category ?: Cat.COMPLETS)}.\nAtsofohy ny « Ajouter MP3 / WAV » hampidirana azy."
                         favoritesOnly && query.isEmpty() -> "Tsy mbola misy favori."
                         else -> "Tsy misy valiny."
                     },
@@ -309,6 +387,12 @@ fun TrackListScreen(vm: AppViewModel, favoritesOnly: Boolean, onOpenPlayer: () -
                     TrackRow(
                         vm = vm,
                         t = t,
+                        showCategory = category == null,
+                        selectable = selectable,
+                        checked = t.id in validSelected,
+                        onCheck = {
+                            selected = if (t.id in validSelected) validSelected - t.id else validSelected + t.id
+                        },
                         onClick = {
                             if (vm.currentId != t.id) vm.play(list, index)
                             onOpenPlayer()
@@ -354,9 +438,71 @@ fun TrackListScreen(vm: AppViewModel, favoritesOnly: Boolean, onOpenPlayer: () -
 }
 
 @Composable
+private fun LibraryHome(vm: AppViewModel, onOpen: (Int) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        CategoryCard(
+            title = Cat.label(Cat.COMPLETS),
+            subtitle = "Ny playbacks feno rehetra",
+            count = vm.tracks.count { it.category == Cat.COMPLETS },
+            icon = Icons.Default.LibraryMusic
+        ) { onOpen(Cat.COMPLETS) }
+        CategoryCard(
+            title = Cat.label(Cat.CONCERT),
+            subtitle = "Ny playbacks voafantina ho an'ny concert",
+            count = vm.tracks.count { it.category == Cat.CONCERT },
+            icon = Icons.Default.Mic
+        ) { onOpen(Cat.CONCERT) }
+    }
+}
+
+@Composable
+private fun CategoryCard(
+    title: String,
+    subtitle: String,
+    count: Int,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(
+            Modifier.padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Icon(icon, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "$count playback" + if (count > 1) "s" else "",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Icon(Icons.Default.ChevronRight, null)
+        }
+    }
+}
+
+@Composable
 private fun TrackRow(
     vm: AppViewModel,
     t: Track,
+    showCategory: Boolean,
+    selectable: Boolean,
+    checked: Boolean,
+    onCheck: () -> Unit,
     onClick: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit
@@ -367,11 +513,16 @@ private fun TrackRow(
         modifier = Modifier.clickable(onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
         leadingContent = {
-            Icon(
-                if (current && vm.isPlaying) Icons.Default.GraphicEq else Icons.Default.MusicNote,
-                null,
-                tint = if (current) MaterialTheme.colorScheme.primary else LocalContentColor.current
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (selectable) {
+                    Checkbox(checked = checked, onCheckedChange = { onCheck() })
+                }
+                Icon(
+                    if (current && vm.isPlaying) Icons.Default.GraphicEq else Icons.Default.MusicNote,
+                    null,
+                    tint = if (current) MaterialTheme.colorScheme.primary else LocalContentColor.current
+                )
+            }
         },
         headlineContent = {
             Text(
@@ -381,7 +532,12 @@ private fun TrackRow(
                 color = if (current) MaterialTheme.colorScheme.primary else Color.Unspecified
             )
         },
-        supportingContent = { Text("${fmt(t.durationMs)} · ${t.ext.uppercase()}") },
+        supportingContent = {
+            Text(
+                "${fmt(t.durationMs)} · ${t.ext.uppercase()}" +
+                    if (showCategory) " · ${Cat.label(t.category)}" else ""
+            )
+        },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { vm.toggleFavorite(t) }) {
