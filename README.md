@@ -12,3 +12,4 @@ Lecteur audio Android (MP3 / WAV) voaaro amin'ny PIN sy rantsan-tanana.
 ## Build
 Ny GitHub Actions (`.github/workflows/build.yml`) no manao ny APK isaky ny `git push`.
 Rehefa vita: GitHub → **Actions** → run farany → **Artifacts** → `JimPraiseInstru-debug-apk`.
+
