@@ -46,8 +46,6 @@ private val PALETTE = listOf(
     0xFF1B0A0D, 0xFF0B1A13
 ).map { Color(it) }
 
-private val TARGETS = listOf("Fond", "Boutons", "Bordures", "Icônes", "Texte")
-
 /** Rubrique « Thèmes et apparence »: safidy thème + personnalisation + aperçu en temps réel. */
 @Composable
 fun ThemePicker(vm: AppViewModel) {
@@ -57,7 +55,7 @@ fun ThemePicker(vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "Safidio ny thème. Miova miaraka amin'izany ny application manontolo, ary voatahiry ho azy.",
+            T.themeHint,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -98,7 +96,7 @@ private fun ThemeChip(s: Skin, selected: Boolean, onClick: () -> Unit) {
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            s.name,
+            Skins.nameOf(s.id),
             color = s.text,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
@@ -117,22 +115,22 @@ private fun CustomEditor(vm: AppViewModel) {
 
     JimCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Thème personnalisé", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(T.customTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 
             // Aperçu en temps réel (mampiasa ny thème mivantana)
-            Text("Aperçu en temps réel", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(T.livePreview, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 JimButton(onClick = {}) {
                     JimIcon(Icons.Default.MusicNote, null, Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))
-                    Text("Bouton")
+                    Text(T.button)
                 }
-                JimOutlinedButton(onClick = {}) { Text("Contour") }
-                Text("Soratra", fontWeight = FontWeight.SemiBold)
+                JimOutlinedButton(onClick = {}) { Text(T.outline) }
+                Text(T.textSample, fontWeight = FontWeight.SemiBold)
             }
 
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TARGETS.forEachIndexed { i, label ->
+                T.targets.forEachIndexed { i, label ->
                     val sel = i == target
                     val shape = RoundedCornerShape(14.dp)
                     Box(
@@ -149,7 +147,7 @@ private fun CustomEditor(vm: AppViewModel) {
             }
 
             // Palette de couleurs
-            Text("Palette", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(T.palette, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             PALETTE.chunked(6).forEach { rowColors ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     rowColors.forEach { c ->
@@ -171,7 +169,7 @@ private fun CustomEditor(vm: AppViewModel) {
             RgbSlider("V", current.green) { vm.updateCustom(target, Color(current.red, it, current.blue).toArgb()) }
             RgbSlider("B", current.blue) { vm.updateCustom(target, Color(current.red, current.green, it).toArgb()) }
 
-            TextButton(onClick = { vm.resetCustom() }) { Text("Réinitialiser les couleurs") }
+            TextButton(onClick = { vm.resetCustom() }) { Text(T.resetColors) }
         }
     }
 }

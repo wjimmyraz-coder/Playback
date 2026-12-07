@@ -110,9 +110,9 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { JimIcon(Icons.Default.KeyboardArrowDown, "Fermer") }
+            IconButton(onClick = onClose) { JimIcon(Icons.Default.KeyboardArrowDown, T.close) }
             Text(
-                "Lecture en cours",
+                T.nowPlaying,
                 Modifier.weight(1f),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleSmall
@@ -120,7 +120,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
             IconButton(onClick = { vm.toggleFavorite(t) }) {
                 JimIcon(
                     if (t.favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    "Favori",
+                    T.favorite,
                     tint = if (t.favorite) MaterialTheme.colorScheme.tertiary else LocalContentColor.current
                 )
             }
@@ -149,20 +149,20 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
         val bpmShown = if (t.bpm > 0) (t.bpm * vm.speed).roundToInt() else 0
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             InfoCard(
-                label = "TONALITÉ",
+                label = T.keyLabel,
                 value = Keys.note(keyShown),
                 unit = Keys.mode(keyShown),
                 busy = busy && t.key < 0,
-                note = if (t.key >= 0 && vm.semitones != 0) "Original : ${Keys.label(t.key)}" else null,
+                note = if (t.key >= 0 && vm.semitones != 0) T.original(Keys.label(t.key)) else null,
                 big = tablet,
                 modifier = Modifier.weight(1f)
             )
             InfoCard(
                 label = "BPM",
                 value = if (bpmShown > 0) bpmShown.toString() else "—",
-                unit = if (bpmShown > 0) "battements/min" else "Tsy voafaritra",
+                unit = if (bpmShown > 0) T.bpmUnit else T.notSet,
                 busy = busy && t.bpm <= 0,
-                note = if (t.bpm > 0 && vm.speed != 1f) "Original : ${t.bpm} BPM" else null,
+                note = if (t.bpm > 0 && vm.speed != 1f) T.original("${t.bpm} BPM") else null,
                 big = tablet,
                 modifier = Modifier.weight(1f)
             )
@@ -175,13 +175,13 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
             TextButton(onClick = { showInfo = true }) {
                 JimIcon(Icons.Default.Edit, null, Modifier.size(16.dp))
                 Spacer(Modifier.size(6.dp))
-                Text("Modifier")
+                Text(T.edit)
             }
-            TextButton(onClick = { vm.reanalyze(t) }, enabled = !busy) { Text("Réanalyser") }
+            TextButton(onClick = { vm.reanalyze(t) }, enabled = !busy) { Text(T.reanalyze) }
             Spacer(Modifier.weight(1f))
             if (t.keyManual || t.bpmManual) {
                 Text(
-                    "Modifié manuellement",
+                    T.manuallyEdited,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -218,24 +218,24 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
         ) {
             IconButton(onClick = { vm.toggleShuffle() }) {
                 JimIcon(
-                    Icons.Default.Shuffle, "Aléatoire",
+                    Icons.Default.Shuffle, T.shuffle,
                     tint = if (vm.shuffle) primary else LocalContentColor.current
                 )
             }
-            IconButton(onClick = { vm.prev() }) { JimIcon(Icons.Default.SkipPrevious, "Précédent", Modifier.size(34.dp)) }
+            IconButton(onClick = { vm.prev() }) { JimIcon(Icons.Default.SkipPrevious, T.previous, Modifier.size(34.dp)) }
             JimFilledIconButton(onClick = { vm.togglePlay() }, modifier = Modifier.size(68.dp)) {
                 JimIcon(
                     if (vm.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    "Lecture",
+                    T.play,
                     Modifier.size(38.dp)
                 )
             }
             IconButton(onClick = { vm.stop() }) { JimIcon(Icons.Default.Stop, "Stop", Modifier.size(30.dp)) }
-            IconButton(onClick = { vm.next() }) { JimIcon(Icons.Default.SkipNext, "Suivant", Modifier.size(34.dp)) }
+            IconButton(onClick = { vm.next() }) { JimIcon(Icons.Default.SkipNext, T.next, Modifier.size(34.dp)) }
             IconButton(onClick = { vm.cycleRepeat() }) {
                 JimIcon(
                     if (vm.repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                    "Répéter",
+                    T.repeat,
                     tint = if (vm.repeatMode == Player.REPEAT_MODE_OFF) LocalContentColor.current else primary
                 )
             }
@@ -253,13 +253,13 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         JimCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Outils instrumentaux", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(T.toolsTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 
                 // Vitesse
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Vitesse", Modifier.weight(1f))
+                    Text(T.speed, Modifier.weight(1f))
                     Text("${"%.2f".format(vm.speed)}×", color = primary, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = { vm.changeSpeed(1f) }) { Text("Reset") }
+                    TextButton(onClick = { vm.changeSpeed(1f) }) { Text(T.reset) }
                 }
                 Slider(
                     value = vm.speed,
@@ -270,31 +270,31 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
 
                 // Tonalité
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tonalité", Modifier.weight(1f))
-                    IconButton(onClick = { vm.changeSemitones(vm.semitones - 1) }) { JimIcon(Icons.Default.Remove, "Moins") }
+                    Text(T.keyTitle, Modifier.weight(1f))
+                    IconButton(onClick = { vm.changeSemitones(vm.semitones - 1) }) { JimIcon(Icons.Default.Remove, T.decrease) }
                     Text(
                         (if (vm.semitones > 0) "+" else "") + vm.semitones,
                         color = primary,
                         fontWeight = FontWeight.SemiBold
                     )
-                    IconButton(onClick = { vm.changeSemitones(vm.semitones + 1) }) { JimIcon(Icons.Default.Add, "Plus") }
-                    TextButton(onClick = { vm.changeSemitones(0) }) { Text("Reset") }
+                    IconButton(onClick = { vm.changeSemitones(vm.semitones + 1) }) { JimIcon(Icons.Default.Add, T.increase) }
+                    TextButton(onClick = { vm.changeSemitones(0) }) { Text(T.reset) }
                 }
 
                 // Boucle A-B
-                Text("Boucle A–B")
+                Text(T.loopAB)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     JimOutlinedButton(onClick = { vm.markA() }) {
-                        Text(if (vm.loopA >= 0) "A  ${fmt(vm.loopA)}" else "Point A")
+                        Text(if (vm.loopA >= 0) "A  ${fmt(vm.loopA)}" else T.pointA)
                     }
                     JimOutlinedButton(onClick = { vm.markB() }) {
-                        Text(if (vm.loopB >= 0) "B  ${fmt(vm.loopB)}" else "Point B")
+                        Text(if (vm.loopB >= 0) "B  ${fmt(vm.loopB)}" else T.pointB)
                     }
                     if (vm.loopA >= 0) {
-                        IconButton(onClick = { vm.clearLoop() }) { JimIcon(Icons.Default.Close, "Effacer la boucle") }
+                        IconButton(onClick = { vm.clearLoop() }) { JimIcon(Icons.Default.Close, T.clearLoop) }
                     }
                 }
 
@@ -314,7 +314,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                         taps = (base + now).takeLast(8)
                     }) { Text("Tap BPM") }
                     Text(
-                        if (tapBpm > 0) "$tapBpm BPM" else "Tsindrio araka ny rythme (3 farafahakeliny)",
+                        if (tapBpm > 0) "$tapBpm BPM" else T.tapHint,
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -322,7 +322,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                         TextButton(onClick = {
                             vm.updateTrackInfo(t, t.key, tapBpm)
                             taps = emptyList()
-                        }) { Text("Appliquer") }
+                        }) { Text(T.apply) }
                     }
                 }
 
@@ -330,9 +330,9 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                 val autoOn = if (t.category == Cat.CONCERT) vm.autoPlayConcert else vm.autoPlayComplets
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Lecture automatique")
+                        Text(T.autoPlay)
                         Text(
-                            if (autoOn) "Mandeha ho azy ny manaraka" else "Miandry ny Play aorian'ny hira tsirairay",
+                            if (autoOn) T.autoNextPlays else T.autoWaitsPlay,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -345,8 +345,8 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                     JimIcon(Icons.Default.Timer, null, Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))
                     Text(
-                        if (vm.sleepRemaining > 0) "Minuteur : ${fmt(vm.sleepRemaining * 1000L)}"
-                        else "Minuteur de sommeil"
+                        if (vm.sleepRemaining > 0) T.sleepTimerOn(fmt(vm.sleepRemaining * 1000L))
+                        else T.sleepTimer
                     )
                 }
             }
@@ -368,23 +368,23 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
     if (showSleep) {
         JimAlertDialog(
             onDismissRequest = { showSleep = false },
-            title = { Text("Minuteur de sommeil") },
+            title = { Text(T.sleepTimer) },
             text = {
                 Column {
                     listOf(15, 30, 45, 60).forEach { m ->
                         TextButton(onClick = {
                             vm.setSleep(m)
                             showSleep = false
-                        }) { Text("$m minutes") }
+                        }) { Text(T.minutes(m)) }
                     }
                     TextButton(onClick = {
                         vm.setSleep(0)
                         showSleep = false
-                    }) { Text("Désactiver") }
+                    }) { Text(T.turnOff) }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { showSleep = false }) { Text("Fermer") } }
+            dismissButton = { TextButton(onClick = { showSleep = false }) { Text(T.close) } }
         )
     }
 }
@@ -396,7 +396,7 @@ private fun TrackInfoDialog(t: Track, onSave: (Int, Int) -> Unit, onDismiss: () 
     var menu by remember { mutableStateOf(false) }
     JimAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Tonalité sy BPM") },
+        title = { Text(T.keyAndBpm) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box {
@@ -422,15 +422,15 @@ private fun TrackInfoDialog(t: Track, onSave: (Int, Int) -> Unit, onDismiss: () 
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(key, bpm.toIntOrNull()?.takeIf { it in 30..300 } ?: 0) }) { Text("OK") }
+            TextButton(onClick = { onSave(key, bpm.toIntOrNull()?.takeIf { it in 30..300 } ?: 0) }) { Text(T.ok) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(T.cancel) } }
     )
 }
 
 
 @Composable
-private fun JimLogo(size: Dp) {
+fun JimLogo(size: Dp) {
     val ctx = LocalContext.current
     // Ampidiro ny logo ao amin'ny res/drawable/logo_jim.png (na .webp/.xml). Raha tsy misy: note musicale kely.
     val resId = remember { ctx.resources.getIdentifier("logo_jim", "drawable", ctx.packageName) }
@@ -477,7 +477,7 @@ private fun InfoCard(
                         CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Analyse en cours…",
+                            T.analyzing,
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center
                         )
@@ -575,7 +575,7 @@ private fun Waveform(
         }
         if (busy) {
             Text(
-                "Analyse en cours…",
+                T.analyzing,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

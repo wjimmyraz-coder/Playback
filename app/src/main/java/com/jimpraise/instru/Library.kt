@@ -13,7 +13,7 @@ import java.util.UUID
 object Cat {
     const val COMPLETS = 0
     const val CONCERT = 1
-    fun label(c: Int) = if (c == CONCERT) "Playbacks concert" else "Playbacks complets"
+    fun label(c: Int) = if (c == CONCERT) T.catConcert else T.catComplets
 }
 
 data class Track(
@@ -40,10 +40,10 @@ data class Track(
 object Keys {
     private val names = arrayOf("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
     fun label(k: Int): String =
-        if (k < 0 || k > 23) "Tsy voafaritra" else names[k % 12] + if (k >= 12) " mineur" else " majeur"
+        if (k < 0 || k > 23) T.notSet else names[k % 12] + " " + if (k >= 12) T.minor else T.major
 
     fun note(k: Int): String = if (k < 0 || k > 23) "—" else names[k % 12]
-    fun mode(k: Int): String = if (k < 0 || k > 23) "Tsy voafaritra" else if (k >= 12) "mineur" else "majeur"
+    fun mode(k: Int): String = if (k < 0 || k > 23) T.notSet else if (k >= 12) T.minor else T.major
 
     fun shifted(k: Int, semitones: Int): Int =
         if (k < 0) -1 else (k / 12) * 12 + (((k % 12) + semitones) % 12 + 12) % 12

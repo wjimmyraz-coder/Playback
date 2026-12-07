@@ -75,6 +75,25 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("auto_concert", false)
         set(v) { sp.edit().putBoolean("auto_concert", v).apply() }
 
+    /** Langue: "mg" (par défaut), "fr" na "en". Voatahiry ho azy. */
+    var language: String
+        get() = sp.getString("lang", "mg") ?: "mg"
+        set(v) { sp.edit().putString("lang", v).apply() }
+
+    /** Id an'ny hira henoina farany (vaovao aloha), sarahin'ny "|". */
+    var recentIds: List<String>
+        get() = (sp.getString("recent", "") ?: "").split('|').filter { it.isNotEmpty() }
+        set(v) { sp.edit().putString("recent", v.joinToString("|")).apply() }
+
+    /** Playback farany sy ny toerana nijanonana, hanohizana. */
+    var lastId: String?
+        get() = sp.getString("last_id", null)
+        set(v) { sp.edit().putString("last_id", v).apply() }
+
+    var lastPosMs: Long
+        get() = sp.getLong("last_pos", 0L)
+        set(v) { sp.edit().putLong("last_pos", v).apply() }
+
     var blockScreenshots: Boolean
         get() = sp.getBoolean("secure", true)
         set(v) { sp.edit().putBoolean("secure", v).apply() }

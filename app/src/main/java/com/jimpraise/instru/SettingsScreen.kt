@@ -28,17 +28,20 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
-private val delayOptions = listOf(
-    0 to "Immédiatement",
-    30 to "30 secondes",
-    60 to "1 minute",
-    300 to "5 minutes"
+// Fonctions (tsy val) mba hiova miaraka amin'ny langue
+private fun delayOptions() = listOf(
+    0 to T.delayNow,
+    30 to T.delay30,
+    60 to T.delay60,
+    300 to T.delay300
 )
-private val countdownOptions = listOf(0 to "Désactivé", 3 to "3 secondes", 5 to "5 secondes", 10 to "10 secondes")
-private val fadeOptions = listOf(
-    0 to "Désactivé", 1 to "1 seconde", 2 to "2 secondes", 3 to "3 secondes", 5 to "5 secondes"
+private fun countdownOptions() = listOf(
+    0 to T.off, 3 to T.seconds(3), 5 to T.seconds(5), 10 to T.seconds(10)
 )
-private val themeOptions = listOf(0 to "Système", 1 to "Clair", 2 to "Sombre")
+private fun fadeOptions() = listOf(
+    0 to T.off, 1 to T.seconds(1), 2 to T.seconds(2), 3 to T.seconds(3), 5 to T.seconds(5)
+)
+private fun themeOptions() = listOf(0 to T.modeSystem, 1 to T.modeLight, 2 to T.modeDark)
 
 @Composable
 private fun SectionTitle(text: String) {
@@ -66,11 +69,12 @@ private fun SettingRow(
 }
 
 @Composable
-fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean) {
+fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean, onOpenAbout: () -> Unit = {}) {
     var showChangePin by remember { mutableStateOf(false) }
     var showDelay by remember { mutableStateOf(false) }
     var showTheme by remember { mutableStateOf(false) }
     var showWipe by remember { mutableStateOf(false) }
+    var showLang by remember { mutableStateOf(false) }
     var showCountdown by remember { mutableStateOf(false) }
     var showFadeIn by remember { mutableStateOf(false) }
     var showFadeOut by remember { mutableStateOf(false) }
@@ -82,11 +86,15 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        SectionTitle("Sécurité")
-        SettingRow("Changer le code PIN", "Ovay ny PIN $PIN_LEN isa", onClick = { showChangePin = true })
+        SectionTitle(T.secLanguage)
+        SettingRow(T.language, I18n.lang.display, onClick = { showLang = true })
+
+        HorizontalDivider(Modifier.padding(top = 8.dp))
+        SectionTitle(T.secSecurity)
+        SettingRow(T.changePin, T.changePinSub(PIN_LEN), onClick = { showChangePin = true })
         SettingRow(
-            "Empreinte digitale",
-            if (hw) "Hanokatra amin'ny rantsan-tanana" else "Tsy misy sensor na tsy voasoratra ao amin'ny finday",
+            T.fingerprintShort,
+            if (hw) T.fingerprintSubOn else T.fingerprintSubOff,
             trailing = {
                 Switch(
                     checked = vm.biometricEnabled && hw,
@@ -96,63 +104,67 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean) {
             }
         )
         SettingRow(
-            "Délai de verrouillage",
-            delayOptions.first { it.first == vm.lockDelaySec }.second.let { "Mihidy: $it" },
+            T.lockDelay,
+            delayOptions().first { it.first == vm.lockDelaySec }.second.let { T.lockDelaySub(it) },
             onClick = { showDelay = true }
         )
         SettingRow(
-            "Bloquer les captures d'écran",
-            "Manafina ny app ao amin'ny recents",
+            T.blockShots,
+            T.blockShotsSub,
             trailing = {
                 Switch(checked = vm.blockScreenshots, onCheckedChange = { vm.updateBlockScreenshots(it) })
             }
         )
 
         HorizontalDivider(Modifier.padding(top = 8.dp))
-        SectionTitle("Thèmes et apparence")
+        SectionTitle(T.secThemes)
         ThemePicker(vm)
         SettingRow(
-            "Mode (thème « Défaut »)",
-            themeOptions.first { it.first == vm.themeMode }.second,
+            T.modeTitle,
+            themeOptions().first { it.first == vm.themeMode }.second,
             onClick = { showTheme = true }
         )
 
         HorizontalDivider(Modifier.padding(top = 8.dp))
-        SectionTitle("Lecture")
+        SectionTitle(T.secPlayback)
         SettingRow(
-            "Compte à rebours",
-            countdownOptions.first { it.first == vm.countdownSec }.second,
+            T.countdown,
+            countdownOptions().first { it.first == vm.countdownSec }.second,
             onClick = { showCountdown = true }
         )
         SettingRow(
-            "Fade In",
-            fadeOptions.first { it.first == vm.fadeInSec }.second,
+            T.fadeIn,
+            fadeOptions().first { it.first == vm.fadeInSec }.second,
             onClick = { showFadeIn = true }
         )
         SettingRow(
-            "Fade Out",
-            fadeOptions.first { it.first == vm.fadeOutSec }.second,
+            T.fadeOut,
+            fadeOptions().first { it.first == vm.fadeOutSec }.second,
             onClick = { showFadeOut = true }
         )
         SettingRow(
-            "Lecture automatique · Playbacks complets",
-            if (vm.autoPlayComplets) "Mandeha ho azy ny manaraka" else "Arrêt automatique",
+            T.autoPlayComplets,
+            if (vm.autoPlayComplets) T.autoNextPlays else T.autoStop,
             trailing = {
                 Switch(checked = vm.autoPlayComplets, onCheckedChange = { vm.updateAutoPlay(Cat.COMPLETS, it) })
             }
         )
         SettingRow(
-            "Lecture automatique · Playbacks concert",
-            if (vm.autoPlayConcert) "Mandeha ho azy ny manaraka" else "Arrêt automatique (par défaut)",
+            T.autoPlayConcert,
+            if (vm.autoPlayConcert) T.autoNextPlays else T.autoStopDefault,
             trailing = {
                 Switch(checked = vm.autoPlayConcert, onCheckedChange = { vm.updateAutoPlay(Cat.CONCERT, it) })
             }
         )
 
         HorizontalDivider(Modifier.padding(top = 8.dp))
-        SectionTitle("Stockage")
-        SettingRow("Audio voatahiry", "${vm.tracks.size} fichier(s) · ${"%.1f".format(bytes / 1048576.0)} Mo")
-        SettingRow("Hamafa ny bibliothèque rehetra", "Fafana tanteraka ny audio rehetra", onClick = { showWipe = true })
+        SectionTitle(T.secStorage)
+        SettingRow(T.storedAudio, T.storedSub(vm.tracks.size, "%.1f".format(bytes / 1048576.0)))
+        SettingRow(T.wipeTitle, T.wipeSub, onClick = { showWipe = true })
+
+        HorizontalDivider(Modifier.padding(top = 8.dp))
+        SectionTitle(T.about)
+        SettingRow(T.about, "Jim Praise Instru", onClick = onOpenAbout)
     }
 
     if (showChangePin) {
@@ -162,12 +174,12 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean) {
         var err by remember { mutableStateOf<String?>(null) }
         JimAlertDialog(
             onDismissRequest = { showChangePin = false },
-            title = { Text("Changer le PIN") },
+            title = { Text(T.changePinTitle) },
             text = {
                 Column {
-                    PinField("PIN ankehitriny", old) { old = it }
-                    PinField("PIN vaovao", n1) { n1 = it }
-                    PinField("Avereno ny PIN vaovao", n2) { n2 = it }
+                    PinField(T.pinCurrent, old) { old = it }
+                    PinField(T.pinNew, n1) { n1 = it }
+                    PinField(T.pinRepeat, n2) { n2 = it }
                     if (err != null) {
                         Text(err!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
@@ -176,62 +188,73 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean) {
             confirmButton = {
                 TextButton(onClick = {
                     when {
-                        n1.length != PIN_LEN -> err = "Ny PIN vaovao dia $PIN_LEN isa"
-                        n1 != n2 -> err = "Tsy mitovy ny PIN vaovao roa"
-                        !vm.changePin(old, n1) -> err = "PIN ankehitriny diso"
+                        n1.length != PIN_LEN -> err = T.pinLenErr(PIN_LEN)
+                        n1 != n2 -> err = T.pinMismatch
+                        !vm.changePin(old, n1) -> err = T.pinCurrentWrong
                         else -> {
                             showChangePin = false
-                            vm.message = "PIN novaina"
+                            vm.message = T.pinChanged
                         }
                     }
-                }) { Text("OK") }
+                }) { Text(T.ok) }
             },
-            dismissButton = { TextButton(onClick = { showChangePin = false }) { Text("Annuler") } }
+            dismissButton = { TextButton(onClick = { showChangePin = false }) { Text(T.cancel) } }
         )
     }
 
     if (showDelay) {
-        ChoiceDialog("Délai de verrouillage", delayOptions, vm.lockDelaySec, { showDelay = false }) {
+        ChoiceDialog(T.lockDelay, delayOptions(), vm.lockDelaySec, { showDelay = false }) {
             vm.updateLockDelay(it)
             showDelay = false
         }
     }
     if (showTheme) {
-        ChoiceDialog("Thème", themeOptions, vm.themeMode, { showTheme = false }) {
+        ChoiceDialog(T.theme, themeOptions(), vm.themeMode, { showTheme = false }) {
             vm.updateTheme(it)
             showTheme = false
         }
     }
     if (showCountdown) {
-        ChoiceDialog("Compte à rebours", countdownOptions, vm.countdownSec, { showCountdown = false }) {
+        ChoiceDialog(T.countdown, countdownOptions(), vm.countdownSec, { showCountdown = false }) {
             vm.updateCountdown(it)
             showCountdown = false
         }
     }
     if (showFadeIn) {
-        ChoiceDialog("Fade In", fadeOptions, vm.fadeInSec, { showFadeIn = false }) {
+        ChoiceDialog(T.fadeIn, fadeOptions(), vm.fadeInSec, { showFadeIn = false }) {
             vm.updateFadeIn(it)
             showFadeIn = false
         }
     }
     if (showFadeOut) {
-        ChoiceDialog("Fade Out", fadeOptions, vm.fadeOutSec, { showFadeOut = false }) {
+        ChoiceDialog(T.fadeOut, fadeOptions(), vm.fadeOutSec, { showFadeOut = false }) {
             vm.updateFadeOut(it)
             showFadeOut = false
+        }
+    }
+    if (showLang) {
+        ChoiceDialog(
+            T.language,
+            Lang.values().map { it.ordinal to it.display },
+            I18n.lang.ordinal,
+            { showLang = false }
+        ) {
+            vm.updateLanguage(Lang.values()[it])
+            showLang = false
         }
     }
     if (showWipe) {
         JimAlertDialog(
             onDismissRequest = { showWipe = false },
-            title = { Text("Hamafa ny zava-drehetra?") },
-            text = { Text("Ho fafana ny audio ${vm.tracks.size} rehetra ao anatin'ny app. Tsy azo averina izany.") },
+            title = { Text(T.wipeDialogTitle) },
+            text = { Text(T.wipeDialogText(vm.tracks.size)) },
             confirmButton = {
                 TextButton(onClick = {
                     vm.deleteAll()
                     showWipe = false
-                }) { Text("Supprimer tout") }
+                }) { Text(T.deleteAll) }
             },
-            dismissButton = { TextButton(onClick = { showWipe = false }) { Text("Annuler") } }
+            dismissButton = { TextButton(onClick = { showWipe = false }) { Text(T.cancel) } }
         )
     }
 }
@@ -279,6 +302,6 @@ private fun ChoiceDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Fermer") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(T.close) } }
     )
 }

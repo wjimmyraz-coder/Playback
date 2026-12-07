@@ -55,8 +55,8 @@ fun infoLine(t: Track, semitones: Int, speed: Float, analyzing: Boolean = false)
     val key = if (t.key >= 0) {
         val k = Keys.label(t.key)
         if (semitones != 0) "$k → ${Keys.label(Keys.shifted(t.key, semitones))}" else k
-    } else if (analyzing) "Analyse en cours…" else "Tonalité: tsy voafaritra"
-    val bpm = if (t.bpm > 0) "${(t.bpm * speed).roundToInt()} BPM" else if (analyzing) "Analyse en cours…" else "BPM: tsy voafaritra"
+    } else if (analyzing) T.analyzing else T.keyNotSet
+    val bpm = if (t.bpm > 0) "${(t.bpm * speed).roundToInt()} BPM" else if (analyzing) T.analyzing else T.bpmNotSet
     return "$key · $bpm"
 }
 
@@ -87,9 +87,9 @@ fun ConcertScreen(vm: AppViewModel, onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose, enabled = !locked) { JimIcon(Icons.Default.Close, "Fermer") }
+            IconButton(onClick = onClose, enabled = !locked) { JimIcon(Icons.Default.Close, T.close) }
             Text(
-                "MODE CONCERT",
+                T.concertTitle,
                 Modifier.weight(1f),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
@@ -106,14 +106,14 @@ fun ConcertScreen(vm: AppViewModel, onClose: () -> Unit) {
             ) {
                 JimIcon(
                     if (locked) Icons.Default.Lock else Icons.Default.LockOpen,
-                    if (locked) "Déverrouiller (tazony)" else "Verrouiller",
+                    if (locked) T.unlockHold else T.lock,
                     tint = if (locked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                 )
             }
         }
         if (locked) {
             Text(
-                "Voasarona ny boutons. Tazony ny 🔒 hanokatra.",
+                T.lockedHint,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -145,7 +145,7 @@ fun ConcertScreen(vm: AppViewModel, onClose: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            "Manaraka: ${vm.nextTitle ?: "—"}",
+            T.nextUp(vm.nextTitle ?: "—"),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -158,17 +158,17 @@ fun ConcertScreen(vm: AppViewModel, onClose: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             JimFilledTonalIconButton(onClick = { vm.prev() }, enabled = !locked, modifier = Modifier.size(88.dp)) {
-                JimIcon(Icons.Default.SkipPrevious, "Précédent", Modifier.size(44.dp))
+                JimIcon(Icons.Default.SkipPrevious, T.previous, Modifier.size(44.dp))
             }
             JimFilledIconButton(onClick = { vm.togglePlay() }, enabled = !locked, modifier = Modifier.size(120.dp)) {
                 JimIcon(
                     if (vm.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    "Lecture",
+                    T.play,
                     Modifier.size(64.dp)
                 )
             }
             JimFilledTonalIconButton(onClick = { vm.next() }, enabled = !locked, modifier = Modifier.size(88.dp)) {
-                JimIcon(Icons.Default.SkipNext, "Suivant", Modifier.size(44.dp))
+                JimIcon(Icons.Default.SkipNext, T.next, Modifier.size(44.dp))
             }
         }
 
@@ -185,9 +185,9 @@ fun ConcertScreen(vm: AppViewModel, onClose: () -> Unit) {
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Lecture automatique")
+                Text(T.autoPlay)
                 Text(
-                    if (autoOn) "Mandeha ho azy ny manaraka" else "Miandry ny Play aorian'ny hira tsirairay",
+                    if (autoOn) T.autoNextPlays else T.autoWaitsPlay,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -216,7 +216,7 @@ fun CountdownOverlay(vm: AppViewModel) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${vm.countdown}", fontSize = 200.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Spacer(Modifier.height(24.dp))
-            JimOutlinedButton(onClick = { vm.cancelCountdown() }) { Text("Annuler", color = Color.White) }
+            JimOutlinedButton(onClick = { vm.cancelCountdown() }) { Text(T.cancel, color = Color.White) }
         }
     }
 }

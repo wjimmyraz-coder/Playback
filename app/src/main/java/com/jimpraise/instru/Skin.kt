@@ -99,7 +99,11 @@ object Skins {
         "Silver Luxury", "White Premium", "Rose Gold", "Rainbow", "Personnalisé"
     )
 
-    fun nameOf(id: Int) = names.getOrElse(id) { names[0] }
+    fun nameOf(id: Int) = when (id) {
+        DEFAULT_ID -> T.skinDefault
+        CUSTOM_ID -> T.skinCustom
+        else -> names.getOrElse(id) { names[0] }
+    }
 
     /** Loko par défaut ho an'ny thème personnalisé: [fond, boutons, bordures, icônes, texte]. */
     val customDefaults = listOf(0xFF0B0B12.toInt(), 0xFFFF7A00.toInt(), 0xFFFFC266.toInt(), 0xFFFFC266.toInt(), 0xFFF5F5F5.toInt())

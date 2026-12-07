@@ -1,5 +1,6 @@
 package com.jimpraise.instru
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +28,8 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
@@ -82,17 +86,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-enum class Screen(val label: String) {
-    LIBRARY("Bibliothèque"),
-    FAVORITES("Favoris"),
-    SETTINGS("Paramètres"),
-    ABOUT("À propos")
+enum class Screen {
+    HOME, LIBRARY, PLAYER, FAVORITES, SETTINGS, ABOUT, SETLISTS;
+
+    /** Titre (miova araka ny langue). */
+    val label: String
+        get() = when (this) {
+            HOME -> T.navHome
+            LIBRARY -> T.navLibrary
+            PLAYER -> T.navPlayer
+            FAVORITES -> T.navFavorites
+            SETTINGS -> T.navSettings
+            ABOUT -> T.about
+            SETLISTS -> T.setlists
+        }
+
+    /** Onglet ambany asongadina rehefa eto ny pejy. */
+    val navTab: Screen
+        get() = when (this) {
+            HOME, SETLISTS -> HOME
+            ABOUT, SETTINGS -> SETTINGS
+            else -> this
+        }
 }
 
 fun fmt(ms: Long): String {
@@ -125,7 +147,8 @@ fun AppRoot(
 fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    var screen by remember { mutableStateOf(Screen.LIBRARY) }
+    var screen by remember { mutableStateOf(Screen.HOME) }
+    var setlistId by remember { mutableStateOf<String?>(null) }
     var libCategory by remember { mutableStateOf<Int?>(null) }
     var showPlayer by remember { mutableStateOf(false) }
     var showConcert by remember { mutableStateOf(false) }
@@ -146,14 +169,28 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
         PlayerScreen(vm, onClose = { showPlayer = false })
     } else {
         fun go(s: Screen) {
-            if (s == Screen.LIBRARY) libCategory = null
+            libCategory = null
+            setlistId = null
             screen = s
             scope.launch { drawerState.close() }
         }
 
-        if (screen == Screen.LIBRARY && libCategory != null) {
-            BackHandler { libCategory = null }
+        /** Bouton ambany: Lecteur = misokatra ny lecteur complet raha misy playback, raha tsy izany pejy hafatra. */
+        fun onTab(tab: Screen) {
+            if (tab == Screen.PLAYER && vm.currentTrack != null) showPlayer = true else go(tab)
         }
+
+        fun goBack() {
+            when {
+                screen == Screen.LIBRARY && libCategory != null -> libCategory = null
+                screen == Screen.SETLISTS && setlistId != null -> setlistId = null
+                screen == Screen.ABOUT -> screen = Screen.SETTINGS
+                else -> screen = Screen.HOME
+            }
+        }
+
+        // Back: miverina any amin'ny pejy teo aloha, ary any amin'ny Accueil alohan'ny hivoahana amin'ny app
+        BackHandler(enabled = screen != Screen.HOME) { goBack() }
 
         ModalNavigationDrawer(
             drawerState = drawerState,
@@ -173,26 +210,28 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "${vm.tracks.size} audio ao anaty app",
+                                T.drawerCount(vm.tracks.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         HorizontalDivider()
-                        DrawerItem("Bibliothèque", Icons.Default.LibraryMusic, screen == Screen.LIBRARY) { go(Screen.LIBRARY) }
-                        DrawerItem("Favoris", Icons.Default.Favorite, screen == Screen.FAVORITES) { go(Screen.FAVORITES) }
+                        DrawerItem(T.navHome, Icons.Default.Home, screen == Screen.HOME) { go(Screen.HOME) }
+                        DrawerItem(T.navLibrary, Icons.Default.LibraryMusic, screen == Screen.LIBRARY) { go(Screen.LIBRARY) }
+                        DrawerItem(T.navFavorites, Icons.Default.Favorite, screen == Screen.FAVORITES) { go(Screen.FAVORITES) }
+                        DrawerItem(T.setlists, Icons.Default.QueueMusic, screen == Screen.SETLISTS) { go(Screen.SETLISTS) }
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
                         Text(
-                            "Réglages rapides",
+                            T.quickSettings,
                             modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        QuickSwitch("Empreinte digitale", vm.biometricEnabled && bioHardware(), bioHardware()) {
+                        QuickSwitch(T.fingerprintShort, vm.biometricEnabled && bioHardware(), bioHardware()) {
                             vm.updateBiometric(it)
                         }
-                        QuickSwitch("Bloquer captures d'écran", vm.blockScreenshots, true) {
+                        QuickSwitch(T.blockShotsShort, vm.blockScreenshots, true) {
                             vm.updateBlockScreenshots(it)
                         }
                         Row(
@@ -202,16 +241,16 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                                 .padding(horizontal = 28.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Thème", Modifier.weight(1f))
+                            Text(T.theme, Modifier.weight(1f))
                             Text(
                                 Skins.nameOf(vm.skinId),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                        DrawerItem("Paramètres", Icons.Default.Settings, screen == Screen.SETTINGS) { go(Screen.SETTINGS) }
-                        DrawerItem("À propos", Icons.Default.Info, screen == Screen.ABOUT) { go(Screen.ABOUT) }
-                        DrawerItem("Verrouiller maintenant", Icons.Default.Lock, false) {
+                        DrawerItem(T.navSettings, Icons.Default.Settings, screen == Screen.SETTINGS) { go(Screen.SETTINGS) }
+                        DrawerItem(T.about, Icons.Default.Info, screen == Screen.ABOUT) { go(Screen.ABOUT) }
+                        DrawerItem(T.lockNow, Icons.Default.Lock, false) {
                             scope.launch { drawerState.close() }
                             vm.lockNow()
                         }
@@ -227,18 +266,24 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                     TopAppBar(
                         title = {
                             Text(
-                                if (screen == Screen.LIBRARY && libCategory != null) Cat.label(libCategory!!)
-                                else screen.label
+                                when {
+                                    screen == Screen.LIBRARY && libCategory != null -> Cat.label(libCategory!!)
+                                    screen == Screen.SETLISTS && setlistId != null ->
+                                        vm.setlists.firstOrNull { it.id == setlistId }?.name ?: screen.label
+                                    else -> screen.label
+                                }
                             )
                         },
                         navigationIcon = {
-                            if (screen == Screen.LIBRARY && libCategory != null) {
-                                IconButton(onClick = { libCategory = null }) {
-                                    JimIcon(Icons.Default.ArrowBack, "Retour")
+                            if ((screen == Screen.LIBRARY && libCategory != null) ||
+                                screen == Screen.SETLISTS || screen == Screen.ABOUT
+                            ) {
+                                IconButton(onClick = { goBack() }) {
+                                    JimIcon(Icons.Default.ArrowBack, T.back)
                                 }
                             } else {
                                 IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                    JimIcon(Icons.Default.Menu, "Menu")
+                                    JimIcon(Icons.Default.Menu, T.menu)
                                 }
                             }
                         }
@@ -246,7 +291,12 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                 },
                 snackbarHost = { SnackbarHost(snack) },
                 bottomBar = {
-                    vm.currentTrack?.let { MiniPlayer(vm, it) { showPlayer = true } }
+                    // Mini-lecteur eo ambony, barre de navigation fixe eo ambany
+                    Column {
+                        val mini = vm.currentTrack
+                        if (mini != null) MiniPlayer(vm, mini) { showPlayer = true }
+                        JimBottomBar(screen.navTab, attachedToMini = mini != null) { onTab(it) }
+                    }
                 },
                 floatingActionButton = {
                     if (screen == Screen.LIBRARY && libCategory != null) {
@@ -256,20 +306,34 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                                 onPick()
                             },
                             icon = { JimIcon(Icons.Default.Add, null) },
-                            text = { Text("Ajouter MP3 / WAV") }
+                            text = { Text(T.addAudio) }
                         )
                     }
                 }
             ) { pad ->
                 Box(Modifier.padding(pad).fillMaxSize()) {
                     when (screen) {
+                        Screen.HOME -> HomeScreen(
+                            vm,
+                            onOpenCategory = {
+                                libCategory = it
+                                screen = Screen.LIBRARY
+                            },
+                            onOpenFavorites = { screen = Screen.FAVORITES },
+                            onOpenSetlists = {
+                                setlistId = null
+                                screen = Screen.SETLISTS
+                            }
+                        )
+                        Screen.PLAYER -> PlayerEmptyScreen()
+                        Screen.SETLISTS -> SetlistsScreen(vm, setlistId, { setlistId = it }) { showPlayer = true }
                         Screen.LIBRARY -> {
                             val c = libCategory
                             if (c == null) LibraryHome(vm) { libCategory = it }
                             else TrackListScreen(vm, c, false, onOpenConcert = { showConcert = true }) { showPlayer = true }
                         }
                         Screen.FAVORITES -> TrackListScreen(vm, null, true) { showPlayer = true }
-                        Screen.SETTINGS -> SettingsScreen(vm, bioHardware)
+                        Screen.SETTINGS -> SettingsScreen(vm, bioHardware, onOpenAbout = { screen = Screen.ABOUT })
                         Screen.ABOUT -> AboutScreen()
                     }
                 }
@@ -347,14 +411,14 @@ fun TrackListScreen(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    placeholder = { Text("Rechercher") },
+                    placeholder = { Text(T.search) },
                     leadingIcon = { JimIcon(Icons.Default.Search, null) },
                     modifier = Modifier.weight(1f)
                 )
                 Box {
-                    IconButton(onClick = { sortMenu = true }) { JimIcon(Icons.Default.SortByAlpha, "Trier") }
+                    IconButton(onClick = { sortMenu = true }) { JimIcon(Icons.Default.SortByAlpha, T.sort) }
                     DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                        listOf(0 to "Filaharan'ny fampidirana", 1 to "Abidy (A → Z)", 2 to "Daty (vaovao aloha)")
+                        listOf(0 to T.sortAdded, 1 to T.sortAlpha, 2 to T.sortDate)
                             .forEach { (v, label) ->
                                 DropdownMenuItem(
                                     text = { Text((if (sort == v) "✓ " else "") + label) },
@@ -380,7 +444,7 @@ fun TrackListScreen(
             ) {
                 JimIcon(Icons.Default.Mic, null, Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))
-                Text("Mode Concert")
+                Text(T.concertMode)
             }
         }
         if (selectable && inCat.isNotEmpty()) {
@@ -404,7 +468,7 @@ fun TrackListScreen(
                     }
                 )
                 Text(
-                    if (validSelected.isEmpty()) "Tout sélectionner" else "${validSelected.size} voafantina",
+                    if (validSelected.isEmpty()) T.selectAll else T.selectedCount(validSelected.size),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -417,7 +481,7 @@ fun TrackListScreen(
                 ) {
                     JimIcon(Icons.Default.ContentCopy, null, Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))
-                    Text("Copier vers Playbacks concert")
+                    Text(T.copyToConcert)
                 }
             }
             HorizontalDivider()
@@ -426,10 +490,10 @@ fun TrackListScreen(
             Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(
                     when {
-                        inCat.isEmpty() && favoritesOnly -> "Tsy mbola misy favori."
-                        inCat.isEmpty() -> "Tsy mbola misy audio ao amin'ny ${Cat.label(category ?: Cat.COMPLETS)}.\nAtsofohy ny « Ajouter MP3 / WAV » hampidirana azy."
-                        favoritesOnly && query.isEmpty() -> "Tsy mbola misy favori."
-                        else -> "Tsy misy valiny."
+                        inCat.isEmpty() && favoritesOnly -> T.noFavorites
+                        inCat.isEmpty() -> T.emptyCategory(Cat.label(category ?: Cat.COMPLETS))
+                        favoritesOnly && query.isEmpty() -> T.noFavorites
+                        else -> T.noResults
                     },
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -463,30 +527,30 @@ fun TrackListScreen(
         var text by remember(t.id) { mutableStateOf(t.title) }
         JimAlertDialog(
             onDismissRequest = { toRename = null },
-            title = { Text("Hanova anarana") },
+            title = { Text(T.rename) },
             text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
                     vm.rename(t, text)
                     toRename = null
-                }) { Text("OK") }
+                }) { Text(T.ok) }
             },
-            dismissButton = { TextButton(onClick = { toRename = null }) { Text("Annuler") } }
+            dismissButton = { TextButton(onClick = { toRename = null }) { Text(T.cancel) } }
         )
     }
 
     toDelete?.let { t ->
         JimAlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text("Hamafa ity audio ity?") },
+            title = { Text(T.deleteAudioTitle) },
             text = { Text(t.title) },
             confirmButton = {
                 TextButton(onClick = {
                     vm.delete(t)
                     toDelete = null
-                }) { Text("Supprimer") }
+                }) { Text(T.delete) }
             },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Annuler") } }
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(T.cancel) } }
         )
     }
 }
@@ -502,13 +566,13 @@ private fun LibraryHome(vm: AppViewModel, onOpen: (Int) -> Unit) {
     ) {
         CategoryCard(
             title = Cat.label(Cat.COMPLETS),
-            subtitle = "Ny playbacks feno rehetra",
+            subtitle = T.subComplets,
             count = vm.tracks.count { it.category == Cat.COMPLETS },
             icon = Icons.Default.LibraryMusic
         ) { onOpen(Cat.COMPLETS) }
         CategoryCard(
             title = Cat.label(Cat.CONCERT),
-            subtitle = "Ny playbacks voafantina ho an'ny concert",
+            subtitle = T.subConcert,
             count = vm.tracks.count { it.category == Cat.CONCERT },
             icon = Icons.Default.Mic
         ) { onOpen(Cat.CONCERT) }
@@ -539,7 +603,7 @@ private fun CategoryCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "$count playback" + if (count > 1) "s" else "",
+                    T.playbacks(count),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -591,7 +655,7 @@ private fun TrackRow(
                 "${fmt(t.durationMs)} · ${t.ext.uppercase()}" +
                     (if (t.key >= 0) " · ${Keys.label(t.key)}" else "") +
                     (if (t.bpm > 0) " · ${t.bpm} BPM" else "") +
-                    (if (t.id in vm.analyzing && (t.key < 0 || t.bpm <= 0)) " · Analyse en cours…" else "") +
+                    (if (t.id in vm.analyzing && (t.key < 0 || t.bpm <= 0)) " · ${T.analyzing}" else "") +
                     if (showCategory) " · ${Cat.label(t.category)}" else ""
             )
         },
@@ -600,18 +664,18 @@ private fun TrackRow(
                 IconButton(onClick = { vm.toggleFavorite(t) }) {
                     JimIcon(
                         if (t.favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        "Favori",
+                        T.favorite,
                         tint = if (t.favorite) MaterialTheme.colorScheme.tertiary else LocalContentColor.current
                     )
                 }
                 Box {
-                    IconButton(onClick = { menu = true }) { JimIcon(Icons.Default.MoreVert, "Plus") }
+                    IconButton(onClick = { menu = true }) { JimIcon(Icons.Default.MoreVert, T.more) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Renommer") }, onClick = {
+                        DropdownMenuItem(text = { Text(T.rename) }, onClick = {
                             menu = false
                             onRename()
                         })
-                        DropdownMenuItem(text = { Text("Supprimer") }, onClick = {
+                        DropdownMenuItem(text = { Text(T.delete) }, onClick = {
                             menu = false
                             onDelete()
                         })
@@ -634,7 +698,7 @@ fun MiniPlayer(vm: AppViewModel, track: Track, onOpen: () -> Unit) {
             .border(1.5.dp, LocalSkin.current.borderBrush(), miniShape)
             .clickable(onClick = onOpen)
     ) {
-        Column(Modifier.navigationBarsPadding()) {
+        Column {
             val progress = if (vm.durationMs > 0) {
                 (vm.positionMs.toFloat() / vm.durationMs).coerceIn(0f, 1f)
             } else 0f
@@ -651,35 +715,83 @@ fun MiniPlayer(vm: AppViewModel, track: Track, onOpen: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                IconButton(onClick = { vm.prev() }) { JimIcon(Icons.Default.SkipPrevious, "Précédent") }
+                IconButton(onClick = { vm.prev() }) { JimIcon(Icons.Default.SkipPrevious, T.previous) }
                 IconButton(onClick = { vm.togglePlay() }) {
-                    JimIcon(if (vm.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Lecture")
+                    JimIcon(if (vm.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, T.play)
                 }
-                IconButton(onClick = { vm.next() }) { JimIcon(Icons.Default.SkipNext, "Suivant") }
+                IconButton(onClick = { vm.next() }) { JimIcon(Icons.Default.SkipNext, T.next) }
             }
         }
     }
 }
 
+/** Nom du créateur: tsy adika amin'ny langue rehetra. */
+private const val CREATOR_NAME = "RAZANADRAIBE Solonirina Jimmy"
+
+@Suppress("DEPRECATION")
+private fun appVersion(ctx: Context): String = try {
+    ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "—"
+} catch (e: Exception) {
+    "—"
+}
+
+/** Rubrique « À propos » (tafiditra ao amin'ny Réglages): adika amin'ny langue voafidy, afa-tsy ny anaran'ny mpamorona. */
 @Composable
 fun AboutScreen() {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("Jim Praise Instru", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("Version 1.0.0", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Lecteur ho an'ny instrumentaux (MP3 / WAV) voaaro amin'ny PIN sy rantsan-tanana.")
-        HorizontalDivider()
-        Text("Toolbox ho an'ny mpihira sy mpitendry:", fontWeight = FontWeight.SemiBold)
-        Text("• Vitesse 0.5× – 1.5× tsy manova ny feo")
-        Text("• Tonalité ±12 demi-tons (hanamora ny feo amin'ny mpihira)")
-        Text("• Boucle A–B hiverenana amin'ny ampahany iray")
-        Text("• Minuteur de sommeil")
-        Text("• Favoris, fikarohana, fanovana anarana")
-        Text("• Mitohy mihaino rehefa mihidy ny écran (notification)")
+    val version = appVersion(LocalContext.current)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            JimLogo(104.dp)
+            Text(
+                "Jim Praise Instru",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                "${T.aboutVersion} $version",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(T.aboutDescription, textAlign = TextAlign.Center)
+            JimCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        T.aboutCreator,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(CREATOR_NAME, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Text(
+                "Copyright © 2026 $CREATOR_NAME",
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                T.aboutRights,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(T.aboutFeaturesTitle, fontWeight = FontWeight.SemiBold)
+                Text(T.aboutF1)
+                Text(T.aboutF2)
+                Text(T.aboutF3)
+                Text(T.aboutF4)
+                Text(T.aboutF5)
+                Text(T.aboutF6)
+            }
+        }
     }
 }

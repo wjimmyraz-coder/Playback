@@ -25,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -32,6 +33,7 @@ import kotlin.math.roundToInt
 class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     private val prefs = Prefs(app)
     private val lib = Library(app)
+    private val setlistStore = SetlistStore(app)
 
     // ---- Fiarovana ----
     var hasPin by mutableStateOf(prefs.hasPin())
@@ -54,6 +56,16 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Sokajy handraisana ny audio ampidirina amin'ny picker. */
     var importCategory by mutableStateOf(Cat.COMPLETS)
     var message by mutableStateOf<String?>(null)
+
+    // ---- Accueil: dernières écoutes, hanohy ny farany, setlists ----
+    var setlists by mutableStateOf<List<Setlist>>(emptyList())
+    var recentIds by mutableStateOf(prefs.recentIds)
+    var lastId by mutableStateOf(prefs.lastId)
+    var lastPosMs by mutableStateOf(prefs.lastPosMs)
+    private var lastSaveAt = 0L
+
+    /** Langue ankehitriny (state global: I18n.lang). */
+    val language: Lang get() = I18n.lang
 
     // ---- Analyse automatique (BPM + tonalité + waveform) ----
     /** Id rehetra miandry na mbola mandeha analyse. */
@@ -100,6 +112,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             this@AppViewModel.isPlaying = isPlaying
+            if (isPlaying) currentId?.let { recordListen(it) } else saveProgress()
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -107,6 +120,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             loopA = -1L
             loopB = -1L
             positionMs = 0L
+            // mitohy ho azy ny manaraka: tsy mamoaka onIsPlayingChanged, ka voasoratra eto ny "dernière écoute"
+            if (controller?.isPlaying == true) currentId?.let { recordListen(it) }
             tracks.firstOrNull { it.id == currentId }?.let {
                 if (!it.analyzed || !lib.hasPeaks(it)) enqueueAnalysis(listOf(it.id), front = true)
                 if (it.category != queueCat) {
@@ -131,7 +146,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        I18n.lang = Lang.from(prefs.language)
         tracks = lib.load()
+        setlists = setlistStore.load()
         connect()
         // analyse ny playback rehetra efa misy (40 taloha) izay tsy mbola nohadihadiana
         viewModelScope.launch {
@@ -166,7 +183,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 applyVolume()
                 pushAutoPlay()
             } catch (e: Exception) {
-                message = "Lecteur indisponible"
+                message = T.playerUnavailable
             }
         }, ContextCompat.getMainExecutor(app))
     }
@@ -182,6 +199,38 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         } else null
         if (loopA >= 0 && loopB > loopA && c.isPlaying && positionMs >= loopB) {
             c.seekTo(loopA)
+        }
+        if (c.isPlaying) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastSaveAt >= 5000L) {
+                lastSaveAt = now
+                saveProgress()
+            }
+        }
+    }
+
+    /** Tehirizo ny playback ankehitriny sy ny toerana, mba hahafahana manohy avy eo. */
+    private fun saveProgress() {
+        val c = controller ?: return
+        val id = currentId ?: return
+        if (c.currentMediaItem?.mediaId != id) return
+        val pos = c.currentPosition.coerceAtLeast(0L)
+        lastId = id
+        lastPosMs = pos
+        prefs.lastId = id
+        prefs.lastPosMs = pos
+    }
+
+    /** Soraty ao amin'ny "Dernières écoutes" (vaovao aloha, hatramin'ny 20, tsy misy doublon). */
+    private fun recordListen(id: String) {
+        val list = (listOf(id) + recentIds.filter { it != id }).take(20)
+        recentIds = list
+        prefs.recentIds = list
+        if (lastId != id) {
+            lastId = id
+            lastPosMs = 0L
+            prefs.lastId = id
+            prefs.lastPosMs = 0L
         }
     }
 
@@ -214,7 +263,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun tryUnlock(pin: String): String? {
         val now = SystemClock.elapsedRealtime()
         if (now < lockoutUntil) {
-            return "Miandrasa ${((lockoutUntil - now) / 1000) + 1} segondra"
+            return T.lockWait(((lockoutUntil - now) / 1000) + 1)
         }
         return if (prefs.checkPin(pin)) {
             failed = 0
@@ -225,9 +274,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             if (failed >= 5) {
                 failed = 0
                 lockoutUntil = now + 30_000
-                "Diso indrindra. Miandrasa 30 segondra."
+                T.lockedOut
             } else {
-                "PIN diso (${5 - failed} fanandramana sisa)"
+                T.pinWrong(5 - failed)
             }
         }
     }
@@ -292,8 +341,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             persist()
             importing = false
             enqueueAnalysis(added.map { it.id }, front = true)
-            message = if (added.size == uris.size) "${added.size} audio nampidirina"
-            else "${added.size}/${uris.size} nampidirina (MP3 sy WAV ihany)"
+            message = if (added.size == uris.size) T.imported(added.size)
+            else T.importedPartial(added.size, uris.size)
         }
     }
 
@@ -315,9 +364,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             importing = false
             val dup = sources.size - toCopy.size
             message = when {
-                added.isEmpty() && dup > 0 -> "Efa ao amin'ny Playbacks concert rehetra ($dup doublon)"
-                dup > 0 -> "${added.size} nakopia · $dup efa ao (doublon tsy nampidirina)"
-                else -> "${added.size} nakopia tany amin'ny Playbacks concert"
+                added.isEmpty() && dup > 0 -> T.allDup(dup)
+                dup > 0 -> T.copiedWithDup(added.size, dup)
+                else -> T.copied(added.size)
             }
         }
     }
@@ -348,6 +397,10 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         }
         tracks = tracks.filter { it.id != t.id }
         persist()
+        if (setlists.any { t.id in it.trackIds }) {
+            setlists = setlists.map { s -> s.copy(trackIds = s.trackIds.filter { it != t.id }) }
+            persistSetlists()
+        }
         viewModelScope.launch(Dispatchers.IO) { lib.delete(t) }
     }
 
@@ -356,6 +409,10 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         currentId = null
         tracks = emptyList()
         persist()
+        if (setlists.any { it.trackIds.isNotEmpty() }) {
+            setlists = setlists.map { it.copy(trackIds = emptyList()) }
+            persistSetlists()
+        }
         viewModelScope.launch(Dispatchers.IO) { lib.deleteAll() }
     }
 
@@ -365,9 +422,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private fun pitchFor(semi: Int): Float = 2.0.pow(semi / 12.0).toFloat()
 
-    private fun loadQueue(list: List<Track>, index: Int): Boolean {
+    private fun loadQueue(list: List<Track>, index: Int, startMs: Long = 0L): Boolean {
         val c = controller ?: run {
-            message = "Lecteur tsy vonona"
+            message = T.playerNotReady
             return false
         }
         val items = list.map { t ->
@@ -390,13 +447,87 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         c.pause()
         queueCat = list.getOrNull(index)?.category ?: Cat.COMPLETS
         pushAutoPlay()
-        c.setMediaItems(items, index, 0L)
+        c.setMediaItems(items, index, startMs)
         c.prepare()
         return true
     }
 
     fun play(list: List<Track>, index: Int) {
         if (loadQueue(list, index)) startSmooth()
+    }
+
+    /** Hanohy ny playback farany avy amin'ny toerana nijanonana (na averina amin'ny voalohany raha efa tapitra). */
+    fun resumeLast() {
+        val t = tracks.firstOrNull { it.id == lastId } ?: return
+        if (currentId == t.id) {
+            if (controller?.isPlaying != true) startSmooth()
+            return
+        }
+        val list = tracks.filter { it.category == t.category }
+        val idx = list.indexOfFirst { it.id == t.id }
+        if (idx < 0) return
+        val pos = if (t.durationMs > 0 && lastPosMs >= t.durationMs - 1500L) 0L else lastPosMs
+        if (loadQueue(list, idx, pos)) startSmooth()
+    }
+
+    // ================= Setlists =================
+
+    private fun persistSetlists() {
+        val snapshot = setlists
+        viewModelScope.launch(Dispatchers.IO) { setlistStore.save(snapshot) }
+    }
+
+    fun createSetlist(name: String): String? {
+        val clean = name.trim()
+        if (clean.isEmpty()) return null
+        val s = Setlist(UUID.randomUUID().toString(), clean)
+        setlists = setlists + s
+        persistSetlists()
+        return s.id
+    }
+
+    fun renameSetlist(id: String, name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        setlists = setlists.map { if (it.id == id) it.copy(name = clean) else it }
+        persistSetlists()
+    }
+
+    fun deleteSetlist(id: String) {
+        setlists = setlists.filter { it.id != id }
+        persistSetlists()
+    }
+
+    fun setSetlistTracks(id: String, ids: List<String>) {
+        setlists = setlists.map { if (it.id == id) it.copy(trackIds = ids.distinct()) else it }
+        persistSetlists()
+    }
+
+    fun removeFromSetlist(id: String, trackId: String) {
+        setlists = setlists.map { s ->
+            if (s.id == id) s.copy(trackIds = s.trackIds.filter { it != trackId }) else s
+        }
+        persistSetlists()
+    }
+
+    /** Ny hira ao amin'ny setlist izay mbola misy ao amin'ny bibliotheka, araka ny filaharana. */
+    fun setlistTracks(s: Setlist): List<Track> {
+        val byId = tracks.associateBy { it.id }
+        return s.trackIds.mapNotNull { byId[it] }
+    }
+
+    fun playSetlist(s: Setlist, startIndex: Int = 0) {
+        val list = setlistTracks(s)
+        if (list.isEmpty()) return
+        play(list, startIndex.coerceIn(0, list.lastIndex))
+    }
+
+    // ================= Langue =================
+
+    /** Miova avy hatrany ny application manontolo ary voatahiry ho azy. */
+    fun updateLanguage(l: Lang) {
+        I18n.lang = l
+        prefs.language = l.code
     }
 
     /** Mode Concert: manomana ny lisitry ny concert nefa tsy mandeha (raha tsy concert no mandeha). */
@@ -655,7 +786,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         if (loopA >= 0 && positionMs > loopA) {
             loopB = positionMs
         } else {
-            message = "Alaharo aloha ny point A"
+            message = T.setPointAFirst
         }
     }
 
@@ -677,7 +808,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 sleepRemaining--
             }
             controller?.pause()
-            message = "Minuteur vita: namaha ny lecture"
+            message = T.sleepDone
         }
     }
 
