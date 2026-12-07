@@ -15,9 +15,22 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        create("jim") {
+            storeFile = file("jim.keystore")
+            storePassword = "jim123456"
+            keyAlias = "jim"
+            keyPassword = "jim123456"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("jim")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("jim")
         }
     }
 
