@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -110,9 +109,10 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean) {
         )
 
         HorizontalDivider(Modifier.padding(top = 8.dp))
-        SectionTitle("Apparence")
+        SectionTitle("Thèmes et apparence")
+        ThemePicker(vm)
         SettingRow(
-            "Thème",
+            "Mode (thème « Défaut »)",
             themeOptions.first { it.first == vm.themeMode }.second,
             onClick = { showTheme = true }
         )
@@ -160,7 +160,7 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean) {
         var n1 by remember { mutableStateOf("") }
         var n2 by remember { mutableStateOf("") }
         var err by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
+        JimAlertDialog(
             onDismissRequest = { showChangePin = false },
             title = { Text("Changer le PIN") },
             text = {
@@ -221,7 +221,7 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean) {
         }
     }
     if (showWipe) {
-        AlertDialog(
+        JimAlertDialog(
             onDismissRequest = { showWipe = false },
             title = { Text("Hamafa ny zava-drehetra?") },
             text = { Text("Ho fafana ny audio ${vm.tracks.size} rehetra ao anatin'ny app. Tsy azo averina izany.") },
@@ -259,7 +259,7 @@ private fun ChoiceDialog(
     onDismiss: () -> Unit,
     onPick: (Int) -> Unit
 ) {
-    AlertDialog(
+    JimAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

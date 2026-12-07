@@ -40,6 +40,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     var lockDelaySec by mutableStateOf(prefs.lockDelaySec)
     var blockScreenshots by mutableStateOf(prefs.blockScreenshots)
     var themeMode by mutableStateOf(prefs.theme)
+    var skinId by mutableStateOf(prefs.skin)
+    var custom by mutableStateOf(prefs.customColors)
 
     var skipNextLock = false
     private var backgroundedAt = 0L
@@ -254,6 +256,24 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun updateTheme(mode: Int) {
         themeMode = mode
         prefs.theme = mode
+    }
+
+    /** Thème visuel: voatahiry ho azy, miova avy hatrany ny application manontolo. */
+    fun updateSkin(id: Int) {
+        skinId = id
+        prefs.skin = id
+    }
+
+    fun updateCustom(index: Int, argb: Int) {
+        val list = custom.toMutableList()
+        list[index] = argb
+        custom = list
+        prefs.customColors = list
+    }
+
+    fun resetCustom() {
+        custom = Skins.customDefaults
+        prefs.customColors = Skins.customDefaults
     }
 
     fun updateBlockScreenshots(v: Boolean) {

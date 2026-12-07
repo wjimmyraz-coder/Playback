@@ -1,6 +1,7 @@
 package com.jimpraise.instru
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,9 +41,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.ui.state.ToggleableState
@@ -50,9 +48,7 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
@@ -112,12 +108,14 @@ fun AppRoot(
     bioHardware: () -> Boolean,
     onBiometric: () -> Unit
 ) {
-    when {
-        !vm.hasPin -> PinSetupScreen(onDone = { vm.createPin(it) })
-        vm.locked -> LockScreen(vm, canBiometric, onBiometric)
-        else -> Box(Modifier.fillMaxSize()) {
-            MainScreen(vm, onPick, bioHardware)
-            CountdownOverlay(vm)
+    JimSkin(vm) {
+        when {
+            !vm.hasPin -> PinSetupScreen(onDone = { vm.createPin(it) })
+            vm.locked -> LockScreen(vm, canBiometric, onBiometric)
+            else -> Box(Modifier.fillMaxSize()) {
+                MainScreen(vm, onPick, bioHardware)
+                CountdownOverlay(vm)
+            }
         }
     }
 }
@@ -163,10 +161,10 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                 ModalDrawerSheet {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         Column(Modifier.padding(horizontal = 24.dp, vertical = 28.dp)) {
-                            Icon(
+                            JimIcon(
                                 Icons.Default.MusicNote, null,
                                 Modifier.size(40.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = LocalSkin.current.icon
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
@@ -200,13 +198,13 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .clickable { vm.updateTheme((vm.themeMode + 1) % 3) }
+                                .clickable { vm.updateSkin((vm.skinId + 1) % Skins.names.size) }
                                 .padding(horizontal = 28.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("Thème", Modifier.weight(1f))
                             Text(
-                                listOf("Système", "Clair", "Sombre")[vm.themeMode],
+                                Skins.nameOf(vm.skinId),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -236,11 +234,11 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         navigationIcon = {
                             if (screen == Screen.LIBRARY && libCategory != null) {
                                 IconButton(onClick = { libCategory = null }) {
-                                    Icon(Icons.Default.ArrowBack, "Retour")
+                                    JimIcon(Icons.Default.ArrowBack, "Retour")
                                 }
                             } else {
                                 IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                    Icon(Icons.Default.Menu, "Menu")
+                                    JimIcon(Icons.Default.Menu, "Menu")
                                 }
                             }
                         }
@@ -252,12 +250,12 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                 },
                 floatingActionButton = {
                     if (screen == Screen.LIBRARY && libCategory != null) {
-                        ExtendedFloatingActionButton(
+                        JimExtendedFloatingActionButton(
                             onClick = {
                                 vm.importCategory = libCategory ?: Cat.COMPLETS
                                 onPick()
                             },
-                            icon = { Icon(Icons.Default.Add, null) },
+                            icon = { JimIcon(Icons.Default.Add, null) },
                             text = { Text("Ajouter MP3 / WAV") }
                         )
                     }
@@ -289,7 +287,7 @@ private fun DrawerItem(
 ) {
     NavigationDrawerItem(
         label = { Text(label) },
-        icon = { Icon(icon, null) },
+        icon = { JimIcon(icon, null) },
         selected = selected,
         onClick = onClick,
         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
@@ -350,11 +348,11 @@ fun TrackListScreen(
                     onValueChange = { query = it },
                     singleLine = true,
                     placeholder = { Text("Rechercher") },
-                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                    leadingIcon = { JimIcon(Icons.Default.Search, null) },
                     modifier = Modifier.weight(1f)
                 )
                 Box {
-                    IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.SortByAlpha, "Trier") }
+                    IconButton(onClick = { sortMenu = true }) { JimIcon(Icons.Default.SortByAlpha, "Trier") }
                     DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                         listOf(0 to "Filaharan'ny fampidirana", 1 to "Abidy (A → Z)", 2 to "Daty (vaovao aloha)")
                             .forEach { (v, label) ->
@@ -371,7 +369,7 @@ fun TrackListScreen(
             }
         }
         if (category == Cat.CONCERT && inCat.isNotEmpty()) {
-            Button(
+            JimButton(
                 onClick = {
                     vm.prepareConcert(list)
                     onOpenConcert()
@@ -380,7 +378,7 @@ fun TrackListScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
             ) {
-                Icon(Icons.Default.Mic, null, Modifier.size(18.dp))
+                JimIcon(Icons.Default.Mic, null, Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))
                 Text("Mode Concert")
             }
@@ -410,14 +408,14 @@ fun TrackListScreen(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Button(
+                JimButton(
                     enabled = validSelected.isNotEmpty() && !vm.importing,
                     onClick = {
                         vm.copyToConcert(validSelected)
                         selected = emptySet()
                     }
                 ) {
-                    Icon(Icons.Default.ContentCopy, null, Modifier.size(18.dp))
+                    JimIcon(Icons.Default.ContentCopy, null, Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))
                     Text("Copier vers Playbacks concert")
                 }
@@ -463,7 +461,7 @@ fun TrackListScreen(
 
     toRename?.let { t ->
         var text by remember(t.id) { mutableStateOf(t.title) }
-        AlertDialog(
+        JimAlertDialog(
             onDismissRequest = { toRename = null },
             title = { Text("Hanova anarana") },
             text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true) },
@@ -478,7 +476,7 @@ fun TrackListScreen(
     }
 
     toDelete?.let { t ->
-        AlertDialog(
+        JimAlertDialog(
             onDismissRequest = { toDelete = null },
             title = { Text("Hamafa ity audio ity?") },
             text = { Text(t.title) },
@@ -525,13 +523,13 @@ private fun CategoryCard(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit
 ) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    JimCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
             Modifier.padding(20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Icon(icon, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+            JimIcon(icon, null, Modifier.size(36.dp), tint = LocalSkin.current.icon)
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
@@ -546,7 +544,7 @@ private fun CategoryCard(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            Icon(Icons.Default.ChevronRight, null)
+            JimIcon(Icons.Default.ChevronRight, null)
         }
     }
 }
@@ -573,7 +571,7 @@ private fun TrackRow(
                 if (selectable) {
                     Checkbox(checked = checked, onCheckedChange = { onCheck() })
                 }
-                Icon(
+                JimIcon(
                     if (current && vm.isPlaying) Icons.Default.GraphicEq else Icons.Default.MusicNote,
                     null,
                     tint = if (current) MaterialTheme.colorScheme.primary else LocalContentColor.current
@@ -600,14 +598,14 @@ private fun TrackRow(
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { vm.toggleFavorite(t) }) {
-                    Icon(
+                    JimIcon(
                         if (t.favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         "Favori",
                         tint = if (t.favorite) MaterialTheme.colorScheme.tertiary else LocalContentColor.current
                     )
                 }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Plus") }
+                    IconButton(onClick = { menu = true }) { JimIcon(Icons.Default.MoreVert, "Plus") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Renommer") }, onClick = {
                             menu = false
@@ -626,10 +624,14 @@ private fun TrackRow(
 
 @Composable
 fun MiniPlayer(vm: AppViewModel, track: Track, onOpen: () -> Unit) {
+    val miniShape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     Surface(
         tonalElevation = 6.dp,
+        shadowElevation = 12.dp,
+        shape = miniShape,
         modifier = Modifier
             .fillMaxWidth()
+            .border(1.5.dp, LocalSkin.current.borderBrush(), miniShape)
             .clickable(onClick = onOpen)
     ) {
         Column(Modifier.navigationBarsPadding()) {
@@ -642,18 +644,18 @@ fun MiniPlayer(vm: AppViewModel, track: Track, onOpen: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary)
+                JimIcon(Icons.Default.MusicNote, null, tint = LocalSkin.current.icon)
                 Text(
                     track.title,
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                IconButton(onClick = { vm.prev() }) { Icon(Icons.Default.SkipPrevious, "Précédent") }
+                IconButton(onClick = { vm.prev() }) { JimIcon(Icons.Default.SkipPrevious, "Précédent") }
                 IconButton(onClick = { vm.togglePlay() }) {
-                    Icon(if (vm.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Lecture")
+                    JimIcon(if (vm.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Lecture")
                 }
-                IconButton(onClick = { vm.next() }) { Icon(Icons.Default.SkipNext, "Suivant") }
+                IconButton(onClick = { vm.next() }) { JimIcon(Icons.Default.SkipNext, "Suivant") }
             }
         }
     }

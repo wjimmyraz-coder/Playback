@@ -1,6 +1,7 @@
 package com.jimpraise.instru
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,8 +36,6 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
@@ -45,12 +44,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import android.os.SystemClock
 import kotlin.math.roundToInt
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -107,14 +103,14 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .skinBackground()
             .systemBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp + sideExtra),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "Fermer") }
+            IconButton(onClick = onClose) { JimIcon(Icons.Default.KeyboardArrowDown, "Fermer") }
             Text(
                 "Lecture en cours",
                 Modifier.weight(1f),
@@ -122,7 +118,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall
             )
             IconButton(onClick = { vm.toggleFavorite(t) }) {
-                Icon(
+                JimIcon(
                     if (t.favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                     "Favori",
                     tint = if (t.favorite) MaterialTheme.colorScheme.tertiary else LocalContentColor.current
@@ -177,7 +173,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             TextButton(onClick = { showInfo = true }) {
-                Icon(Icons.Default.Edit, null, Modifier.size(16.dp))
+                JimIcon(Icons.Default.Edit, null, Modifier.size(16.dp))
                 Spacer(Modifier.size(6.dp))
                 Text("Modifier")
             }
@@ -221,23 +217,23 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { vm.toggleShuffle() }) {
-                Icon(
+                JimIcon(
                     Icons.Default.Shuffle, "Aléatoire",
                     tint = if (vm.shuffle) primary else LocalContentColor.current
                 )
             }
-            IconButton(onClick = { vm.prev() }) { Icon(Icons.Default.SkipPrevious, "Précédent", Modifier.size(34.dp)) }
-            FilledIconButton(onClick = { vm.togglePlay() }, modifier = Modifier.size(68.dp)) {
-                Icon(
+            IconButton(onClick = { vm.prev() }) { JimIcon(Icons.Default.SkipPrevious, "Précédent", Modifier.size(34.dp)) }
+            JimFilledIconButton(onClick = { vm.togglePlay() }, modifier = Modifier.size(68.dp)) {
+                JimIcon(
                     if (vm.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     "Lecture",
                     Modifier.size(38.dp)
                 )
             }
-            IconButton(onClick = { vm.stop() }) { Icon(Icons.Default.Stop, "Stop", Modifier.size(30.dp)) }
-            IconButton(onClick = { vm.next() }) { Icon(Icons.Default.SkipNext, "Suivant", Modifier.size(34.dp)) }
+            IconButton(onClick = { vm.stop() }) { JimIcon(Icons.Default.Stop, "Stop", Modifier.size(30.dp)) }
+            IconButton(onClick = { vm.next() }) { JimIcon(Icons.Default.SkipNext, "Suivant", Modifier.size(34.dp)) }
             IconButton(onClick = { vm.cycleRepeat() }) {
-                Icon(
+                JimIcon(
                     if (vm.repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                     "Répéter",
                     tint = if (vm.repeatMode == Player.REPEAT_MODE_OFF) LocalContentColor.current else primary
@@ -246,7 +242,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
         }
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.VolumeUp, "Volume")
+            JimIcon(Icons.Default.VolumeUp, "Volume")
             Slider(
                 value = vm.volume,
                 onValueChange = { vm.changeVolume(it) },
@@ -255,7 +251,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
         }
 
         Spacer(Modifier.height(8.dp))
-        Card(Modifier.fillMaxWidth()) {
+        JimCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Outils instrumentaux", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 
@@ -275,13 +271,13 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                 // Tonalité
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Tonalité", Modifier.weight(1f))
-                    IconButton(onClick = { vm.changeSemitones(vm.semitones - 1) }) { Icon(Icons.Default.Remove, "Moins") }
+                    IconButton(onClick = { vm.changeSemitones(vm.semitones - 1) }) { JimIcon(Icons.Default.Remove, "Moins") }
                     Text(
                         (if (vm.semitones > 0) "+" else "") + vm.semitones,
                         color = primary,
                         fontWeight = FontWeight.SemiBold
                     )
-                    IconButton(onClick = { vm.changeSemitones(vm.semitones + 1) }) { Icon(Icons.Default.Add, "Plus") }
+                    IconButton(onClick = { vm.changeSemitones(vm.semitones + 1) }) { JimIcon(Icons.Default.Add, "Plus") }
                     TextButton(onClick = { vm.changeSemitones(0) }) { Text("Reset") }
                 }
 
@@ -291,14 +287,14 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(onClick = { vm.markA() }) {
+                    JimOutlinedButton(onClick = { vm.markA() }) {
                         Text(if (vm.loopA >= 0) "A  ${fmt(vm.loopA)}" else "Point A")
                     }
-                    OutlinedButton(onClick = { vm.markB() }) {
+                    JimOutlinedButton(onClick = { vm.markB() }) {
                         Text(if (vm.loopB >= 0) "B  ${fmt(vm.loopB)}" else "Point B")
                     }
                     if (vm.loopA >= 0) {
-                        IconButton(onClick = { vm.clearLoop() }) { Icon(Icons.Default.Close, "Effacer la boucle") }
+                        IconButton(onClick = { vm.clearLoop() }) { JimIcon(Icons.Default.Close, "Effacer la boucle") }
                     }
                 }
 
@@ -311,7 +307,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(onClick = {
+                    JimOutlinedButton(onClick = {
                         val now = SystemClock.elapsedRealtime()
                         val last = taps.lastOrNull()
                         val base = if (last != null && now - last > 2500) emptyList() else taps
@@ -345,8 +341,8 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                 }
 
                 // Minuteur de sommeil
-                OutlinedButton(onClick = { showSleep = true }) {
-                    Icon(Icons.Default.Timer, null, Modifier.size(18.dp))
+                JimOutlinedButton(onClick = { showSleep = true }) {
+                    JimIcon(Icons.Default.Timer, null, Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))
                     Text(
                         if (vm.sleepRemaining > 0) "Minuteur : ${fmt(vm.sleepRemaining * 1000L)}"
@@ -370,7 +366,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
     }
 
     if (showSleep) {
-        AlertDialog(
+        JimAlertDialog(
             onDismissRequest = { showSleep = false },
             title = { Text("Minuteur de sommeil") },
             text = {
@@ -398,13 +394,13 @@ private fun TrackInfoDialog(t: Track, onSave: (Int, Int) -> Unit, onDismiss: () 
     var key by remember(t.id) { mutableStateOf(t.key) }
     var bpm by remember(t.id) { mutableStateOf(if (t.bpm > 0) t.bpm.toString() else "") }
     var menu by remember { mutableStateOf(false) }
-    AlertDialog(
+    JimAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Tonalité sy BPM") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box {
-                    OutlinedButton(onClick = { menu = true }, modifier = Modifier.fillMaxWidth()) {
+                    JimOutlinedButton(onClick = { menu = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(Keys.label(key))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -442,13 +438,14 @@ private fun JimLogo(size: Dp) {
         Modifier
             .size(size)
             .clip(RoundedCornerShape(size * 0.22f))
-            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))),
+            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)))
+            .border(2.dp, LocalSkin.current.borderBrush(), RoundedCornerShape(size * 0.22f)),
         contentAlignment = Alignment.Center
     ) {
         if (resId != 0) {
             Image(painterResource(resId), "Jim Praise Instru", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
-            Icon(Icons.Default.MusicNote, null, Modifier.size(size * 0.55f), tint = Color.White.copy(alpha = 0.92f))
+            JimIcon(Icons.Default.MusicNote, null, Modifier.size(size * 0.55f), tint = Color.White.copy(alpha = 0.92f))
         }
     }
 }
@@ -463,7 +460,7 @@ private fun InfoCard(
     big: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Card(modifier) {
+    JimCard(modifier) {
         Column(
             Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally

@@ -78,4 +78,20 @@ class Prefs(context: Context) {
     var blockScreenshots: Boolean
         get() = sp.getBoolean("secure", true)
         set(v) { sp.edit().putBoolean("secure", v).apply() }
+
+    /** Thème visuel (0 = défaut Material, 1..9 = thèmes, 10 = personnalisé). */
+    var skin: Int
+        get() = sp.getInt("skin", Skins.FIRST_RUN_ID)
+        set(v) { sp.edit().putInt("skin", v).apply() }
+
+    /** Loko personnalisés: [fond, boutons, bordures, icônes, texte] (ARGB). */
+    var customColors: List<Int>
+        get() = listOf("c_bg", "c_btn", "c_border", "c_icon", "c_text").mapIndexed { i, k ->
+            sp.getInt(k, Skins.customDefaults[i])
+        }
+        set(v) {
+            val e = sp.edit()
+            listOf("c_bg", "c_btn", "c_border", "c_icon", "c_text").forEachIndexed { i, k -> e.putInt(k, v[i]) }
+            e.apply()
+        }
 }

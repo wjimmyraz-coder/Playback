@@ -27,15 +27,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,7 +79,7 @@ fun ConcertScreen(vm: AppViewModel, onClose: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .skinBackground()
             .systemBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
@@ -92,7 +87,7 @@ fun ConcertScreen(vm: AppViewModel, onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose, enabled = !locked) { Icon(Icons.Default.Close, "Fermer") }
+            IconButton(onClick = onClose, enabled = !locked) { JimIcon(Icons.Default.Close, "Fermer") }
             Text(
                 "MODE CONCERT",
                 Modifier.weight(1f),
@@ -109,7 +104,7 @@ fun ConcertScreen(vm: AppViewModel, onClose: () -> Unit) {
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                JimIcon(
                     if (locked) Icons.Default.Lock else Icons.Default.LockOpen,
                     if (locked) "Déverrouiller (tazony)" else "Verrouiller",
                     tint = if (locked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
@@ -162,28 +157,28 @@ fun ConcertScreen(vm: AppViewModel, onClose: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            FilledTonalIconButton(onClick = { vm.prev() }, enabled = !locked, modifier = Modifier.size(88.dp)) {
-                Icon(Icons.Default.SkipPrevious, "Précédent", Modifier.size(44.dp))
+            JimFilledTonalIconButton(onClick = { vm.prev() }, enabled = !locked, modifier = Modifier.size(88.dp)) {
+                JimIcon(Icons.Default.SkipPrevious, "Précédent", Modifier.size(44.dp))
             }
-            FilledIconButton(onClick = { vm.togglePlay() }, enabled = !locked, modifier = Modifier.size(120.dp)) {
-                Icon(
+            JimFilledIconButton(onClick = { vm.togglePlay() }, enabled = !locked, modifier = Modifier.size(120.dp)) {
+                JimIcon(
                     if (vm.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     "Lecture",
                     Modifier.size(64.dp)
                 )
             }
-            FilledTonalIconButton(onClick = { vm.next() }, enabled = !locked, modifier = Modifier.size(88.dp)) {
-                Icon(Icons.Default.SkipNext, "Suivant", Modifier.size(44.dp))
+            JimFilledTonalIconButton(onClick = { vm.next() }, enabled = !locked, modifier = Modifier.size(88.dp)) {
+                JimIcon(Icons.Default.SkipNext, "Suivant", Modifier.size(44.dp))
             }
         }
 
-        Button(
+        JimButton(
             onClick = { vm.stop() },
             enabled = !locked,
             modifier = Modifier.fillMaxWidth().height(96.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+            containerColor = MaterialTheme.colorScheme.error
         ) {
-            Icon(Icons.Default.Stop, null, Modifier.size(44.dp))
+            JimIcon(Icons.Default.Stop, null, Modifier.size(44.dp))
             Spacer(Modifier.size(12.dp))
             Text("STOP", fontSize = 32.sp, fontWeight = FontWeight.Bold)
         }
@@ -221,7 +216,7 @@ fun CountdownOverlay(vm: AppViewModel) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${vm.countdown}", fontSize = 200.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Spacer(Modifier.height(24.dp))
-            OutlinedButton(onClick = { vm.cancelCountdown() }) { Text("Annuler", color = Color.White) }
+            JimOutlinedButton(onClick = { vm.cancelCountdown() }) { Text("Annuler", color = Color.White) }
         }
     }
 }
