@@ -68,6 +68,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
@@ -76,6 +96,13 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
     var showSleep by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
+    val screenW = LocalConfiguration.current.screenWidthDp
+    val tablet = screenW >= 600
+    val sideExtra = ((screenW - 640) / 2).coerceAtLeast(0).dp
+    val peaks by produceState<ByteArray?>(null, t.id, t.analyzed) {
+        value = withContext(Dispatchers.IO) { vm.readPeaks(t) }
+    }
+    val busy = t.id in vm.analyzing
 
     Column(
         Modifier
@@ -83,7 +110,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
             .background(MaterialTheme.colorScheme.background)
             .systemBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 20.dp + sideExtra),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -103,21 +130,10 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
             }
         }
 
-        Spacer(Modifier.height(8.dp))
-        Box(
-            Modifier
-                .fillMaxWidth(0.62f)
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(28.dp))
-                .background(
-                    Brush.linearGradient(listOf(primary, MaterialTheme.colorScheme.tertiary))
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Default.MusicNote, null, Modifier.size(88.dp), tint = Color.White.copy(alpha = 0.92f))
-        }
+        Spacer(Modifier.height(4.dp))
+        JimLogo(if (tablet) 88.dp else 64.dp)
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             t.title,
             style = MaterialTheme.typography.titleLarge,
@@ -131,25 +147,67 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                infoLine(t, vm.semitones, vm.speed),
-                style = MaterialTheme.typography.titleSmall,
-                color = primary
+        // ---- Tonalité sy BPM: cadres roa lehibe (mihaingo miaraka amin'ny transpose / vitesse) ----
+        Spacer(Modifier.height(14.dp))
+        val keyShown = if (t.key >= 0) Keys.shifted(t.key, vm.semitones) else -1
+        val bpmShown = if (t.bpm > 0) (t.bpm * vm.speed).roundToInt() else 0
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            InfoCard(
+                label = "TONALITÉ",
+                value = Keys.note(keyShown),
+                unit = Keys.mode(keyShown),
+                busy = busy && t.key < 0,
+                note = if (t.key >= 0 && vm.semitones != 0) "Original : ${Keys.label(t.key)}" else null,
+                big = tablet,
+                modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Edit, "Modifier tonalité et BPM") }
+            InfoCard(
+                label = "BPM",
+                value = if (bpmShown > 0) bpmShown.toString() else "—",
+                unit = if (bpmShown > 0) "battements/min" else "Tsy voafaritra",
+                busy = busy && t.bpm <= 0,
+                note = if (t.bpm > 0 && vm.speed != 1f) "Original : ${t.bpm} BPM" else null,
+                big = tablet,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            TextButton(onClick = { showInfo = true }) {
+                Icon(Icons.Default.Edit, null, Modifier.size(16.dp))
+                Spacer(Modifier.size(6.dp))
+                Text("Modifier")
+            }
+            TextButton(onClick = { vm.reanalyze(t) }, enabled = !busy) { Text("Réanalyser") }
+            Spacer(Modifier.weight(1f))
+            if (t.keyManual || t.bpmManual) {
+                Text(
+                    "Modifié manuellement",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
+        // ---- Waveform (mampiasa ho fitaovana seek koa) ----
         Spacer(Modifier.height(4.dp))
         val dur = vm.durationMs.coerceAtLeast(1L).toFloat()
-        Slider(
-            value = drag ?: vm.positionMs.toFloat().coerceIn(0f, dur),
-            onValueChange = { drag = it },
-            onValueChangeFinished = {
+        Waveform(
+            peaks = peaks,
+            progress = ((drag ?: vm.positionMs.toFloat()) / dur).coerceIn(0f, 1f),
+            loopA = if (vm.loopA >= 0) vm.loopA / dur else -1f,
+            loopB = if (vm.loopB >= 0) vm.loopB / dur else -1f,
+            busy = busy && peaks == null,
+            height = if (tablet) 104.dp else 80.dp,
+            onTap = { f -> vm.seekTo((f * dur).toLong()) },
+            onScrub = { f -> drag = f * dur },
+            onScrubEnd = {
                 drag?.let { vm.seekTo(it.toLong()) }
                 drag = null
-            },
-            valueRange = 0f..dur
+            }
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(fmt(drag?.toLong() ?: vm.positionMs), style = MaterialTheme.typography.labelMedium)
@@ -372,4 +430,158 @@ private fun TrackInfoDialog(t: Track, onSave: (Int, Int) -> Unit, onDismiss: () 
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
     )
+}
+
+
+@Composable
+private fun JimLogo(size: Dp) {
+    val ctx = LocalContext.current
+    // Ampidiro ny logo ao amin'ny res/drawable/logo_jim.png (na .webp/.xml). Raha tsy misy: note musicale kely.
+    val resId = remember { ctx.resources.getIdentifier("logo_jim", "drawable", ctx.packageName) }
+    Box(
+        Modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.22f))
+            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))),
+        contentAlignment = Alignment.Center
+    ) {
+        if (resId != 0) {
+            Image(painterResource(resId), "Jim Praise Instru", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Icon(Icons.Default.MusicNote, null, Modifier.size(size * 0.55f), tint = Color.White.copy(alpha = 0.92f))
+        }
+    }
+}
+
+@Composable
+private fun InfoCard(
+    label: String,
+    value: String,
+    unit: String,
+    busy: Boolean,
+    note: String?,
+    big: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Card(modifier) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                letterSpacing = 1.5.sp
+            )
+            Box(Modifier.height(if (big) 84.dp else 66.dp), contentAlignment = Alignment.Center) {
+                if (busy) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Analyse en cours…",
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    Text(
+                        value,
+                        fontSize = if (big) 56.sp else 44.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
+                    )
+                }
+            }
+            if (!busy) {
+                Text(unit, style = MaterialTheme.typography.bodyMedium)
+                if (note != null) {
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Waveform(
+    peaks: ByteArray?,
+    progress: Float,
+    loopA: Float,
+    loopB: Float,
+    busy: Boolean,
+    height: Dp,
+    onTap: (Float) -> Unit,
+    onScrub: (Float) -> Unit,
+    onScrubEnd: () -> Unit
+) {
+    val played = MaterialTheme.colorScheme.primary
+    val rest = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+    val loopColor = MaterialTheme.colorScheme.tertiary
+    Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(height)
+                .pointerInput(Unit) {
+                    detectTapGestures { o -> onTap((o.x / size.width).coerceIn(0f, 1f)) }
+                }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { o -> onScrub((o.x / size.width).coerceIn(0f, 1f)) },
+                        onDragEnd = { onScrubEnd() },
+                        onDragCancel = { onScrubEnd() },
+                        onHorizontalDrag = { change, _ -> onScrub((change.position.x / size.width).coerceIn(0f, 1f)) }
+                    )
+                }
+        ) {
+            val w = size.width
+            val h = size.height
+            val barW = 3.dp.toPx()
+            val gap = 2.dp.toPx()
+            val count = (w / (barW + gap)).toInt().coerceAtLeast(10)
+            val step = w / count
+            if (loopA >= 0f && loopB > loopA) {
+                drawRect(loopColor.copy(alpha = 0.15f), Offset(loopA * w, 0f), Size((loopB - loopA) * w, h))
+            }
+            for (i in 0 until count) {
+                val amp = if (peaks == null || peaks.isEmpty()) {
+                    0.06f
+                } else {
+                    val s = i * peaks.size / count
+                    val e = maxOf(s + 1, (i + 1) * peaks.size / count).coerceAtMost(peaks.size)
+                    var m = 0
+                    for (k in s until e) m = maxOf(m, peaks[k].toInt() and 0xFF)
+                    Math.pow((m / 255f).toDouble(), 0.75).toFloat().coerceAtLeast(0.04f)
+                }
+                val bh = (h * amp).coerceAtLeast(3.dp.toPx())
+                val x = i * step + step / 2f
+                drawLine(
+                    color = if ((i + 0.5f) / count <= progress) played else rest,
+                    start = Offset(x, (h - bh) / 2f),
+                    end = Offset(x, (h + bh) / 2f),
+                    strokeWidth = barW,
+                    cap = StrokeCap.Round
+                )
+            }
+            if (loopA >= 0f) drawLine(loopColor, Offset(loopA * w, 0f), Offset(loopA * w, h), 2.dp.toPx())
+            if (loopB >= 0f) drawLine(loopColor, Offset(loopB * w, 0f), Offset(loopB * w, h), 2.dp.toPx())
+            val px = progress * w
+            drawLine(played, Offset(px, 0f), Offset(px, h), 2.dp.toPx())
+        }
+        if (busy) {
+            Text(
+                "Analyse en cours…",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }

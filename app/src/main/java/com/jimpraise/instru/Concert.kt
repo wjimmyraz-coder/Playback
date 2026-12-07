@@ -56,12 +56,12 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 /** Tonalité + BPM (asehoy "tsy voafaritra" raha tsy fantatra; tsy mamorona valiny diso). */
-fun infoLine(t: Track, semitones: Int, speed: Float): String {
+fun infoLine(t: Track, semitones: Int, speed: Float, analyzing: Boolean = false): String {
     val key = if (t.key >= 0) {
         val k = Keys.label(t.key)
         if (semitones != 0) "$k → ${Keys.label(Keys.shifted(t.key, semitones))}" else k
-    } else "Tonalité: tsy voafaritra"
-    val bpm = if (t.bpm > 0) "${(t.bpm * speed).roundToInt()} BPM" else "BPM: tsy voafaritra"
+    } else if (analyzing) "Analyse en cours…" else "Tonalité: tsy voafaritra"
+    val bpm = if (t.bpm > 0) "${(t.bpm * speed).roundToInt()} BPM" else if (analyzing) "Analyse en cours…" else "BPM: tsy voafaritra"
     return "$key · $bpm"
 }
 
@@ -133,7 +133,7 @@ fun ConcertScreen(vm: AppViewModel, onClose: () -> Unit) {
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            infoLine(t, vm.semitones, vm.speed),
+            infoLine(t, vm.semitones, vm.speed, t.id in vm.analyzing),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center

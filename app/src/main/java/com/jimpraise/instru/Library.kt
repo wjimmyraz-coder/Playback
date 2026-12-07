@@ -29,13 +29,21 @@ data class Track(
     /** Tonalité: -1 = tsy voafaritra, 0..11 = majeur, 12..23 = mineur (+ ny root). */
     val key: Int = -1,
     /** BPM: 0 = tsy voafaritra. */
-    val bpm: Int = 0
+    val bpm: Int = 0,
+    /** Efa natao ny analyse automatique (na tsy nahomby) -> tsy averina isaky ny lecture. */
+    val analyzed: Boolean = false,
+    /** Novaina tanana ny tonalité / BPM -> tsy soloin'ny analyse automatique. */
+    val keyManual: Boolean = false,
+    val bpmManual: Boolean = false
 )
 
 object Keys {
     private val names = arrayOf("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
     fun label(k: Int): String =
         if (k < 0 || k > 23) "Tsy voafaritra" else names[k % 12] + if (k >= 12) " mineur" else " majeur"
+
+    fun note(k: Int): String = if (k < 0 || k > 23) "—" else names[k % 12]
+    fun mode(k: Int): String = if (k < 0 || k > 23) "Tsy voafaritra" else if (k >= 12) "mineur" else "majeur"
 
     fun shifted(k: Int, semitones: Int): Int =
         if (k < 0) -1 else (k / 12) * 12 + (((k % 12) + semitones) % 12 + 12) % 12
@@ -45,6 +53,16 @@ object Keys {
 class Library(private val ctx: Context) {
     private val dir = File(ctx.filesDir, "audio").apply { mkdirs() }
     private val index = File(ctx.filesDir, "library.json")
+    private val waveDir = File(ctx.filesDir, "wave").apply { mkdirs() }
+
+    private fun waveOf(id: String) = File(waveDir, "$id.wf")
+    fun hasPeaks(t: Track) = waveOf(t.id).let { it.exists() && it.length() == AudioAnalyzer.WAVE_BINS.toLong() }
+    fun readPeaks(t: Track): ByteArray? = try {
+        waveOf(t.id).takeIf { it.exists() }?.readBytes()
+    } catch (e: Exception) { null }
+    fun savePeaks(id: String, peaks: ByteArray) {
+        try { waveOf(id).writeBytes(peaks) } catch (_: Exception) {}
+    }
 
     fun fileOf(t: Track): File = File(dir, "${t.id}.${t.ext}")
 
@@ -65,7 +83,11 @@ class Library(private val ctx: Context) {
                     category = o.optInt("cat", Cat.COMPLETS),
                     sourceId = if (o.has("src")) o.getString("src") else null,
                     key = o.optInt("key", -1),
-                    bpm = o.optInt("bpm", 0)
+                    bpm = o.optInt("bpm", 0),
+                    analyzed = o.optBoolean("ana", false),
+                    // soatoavina: ny valeur efa napetraka taloha (talohan'ny analyse auto) dia navoaka tanana
+                    keyManual = if (o.has("kman")) o.optBoolean("kman") else (o.optInt("key", -1) >= 0 && !o.has("ana")),
+                    bpmManual = if (o.has("bman")) o.optBoolean("bman") else (o.optInt("bpm", 0) > 0 && !o.has("ana"))
                 )
             }.filter { fileOf(it).exists() }
         }
@@ -87,6 +109,9 @@ class Library(private val ctx: Context) {
                     .put("cat", it.category)
                     .put("key", it.key)
                     .put("bpm", it.bpm)
+                    .put("ana", it.analyzed)
+                    .put("kman", it.keyManual)
+                    .put("bman", it.bpmManual)
                     .apply { it.sourceId?.let { src -> put("src", src) } }
             )
         }
@@ -136,6 +161,7 @@ class Library(private val ctx: Context) {
         val out = fileOf(copy)
         return try {
             fileOf(src).copyTo(out, overwrite = false)
+            try { if (waveOf(src.id).exists()) waveOf(src.id).copyTo(waveOf(copy.id), overwrite = true) } catch (_: Exception) {}
             copy
         } catch (e: Exception) {
             out.delete()
@@ -152,10 +178,12 @@ class Library(private val ctx: Context) {
 
     fun delete(t: Track) {
         fileOf(t).delete()
+        waveOf(t.id).delete()
     }
 
     fun deleteAll() {
         dir.listFiles()?.forEach { it.delete() }
+        waveDir.listFiles()?.forEach { it.delete() }
     }
 
     fun totalSize(): Long = dir.listFiles()?.sumOf { it.length() } ?: 0L

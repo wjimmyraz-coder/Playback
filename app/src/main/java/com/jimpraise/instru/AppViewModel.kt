@@ -53,6 +53,15 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     var importCategory by mutableStateOf(Cat.COMPLETS)
     var message by mutableStateOf<String?>(null)
 
+    // ---- Analyse automatique (BPM + tonalité + waveform) ----
+    /** Id rehetra miandry na mbola mandeha analyse. */
+    var analyzing by mutableStateOf<Set<String>>(emptySet())
+    var analysisTotal by mutableStateOf(0)
+    var analysisDone by mutableStateOf(0)
+    private val analysisQueue = ArrayDeque<String>()
+    private var analysisCurrent: String? = null
+    private var analysisJob: Job? = null
+
     // ---- Player ----
     var currentId by mutableStateOf<String?>(null)
     var isPlaying by mutableStateOf(false)
@@ -97,6 +106,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             loopB = -1L
             positionMs = 0L
             tracks.firstOrNull { it.id == currentId }?.let {
+                if (!it.analyzed || !lib.hasPeaks(it)) enqueueAnalysis(listOf(it.id), front = true)
                 if (it.category != queueCat) {
                     queueCat = it.category
                     pushAutoPlay()
@@ -121,6 +131,13 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     init {
         tracks = lib.load()
         connect()
+        // analyse ny playback rehetra efa misy (40 taloha) izay tsy mbola nohadihadiana
+        viewModelScope.launch {
+            val need = withContext(Dispatchers.IO) {
+                tracks.filter { !it.analyzed || !lib.hasPeaks(it) }.map { it.id }
+            }
+            enqueueAnalysis(need, front = false)
+        }
         viewModelScope.launch {
             while (true) {
                 delay(250)
@@ -254,6 +271,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             tracks = tracks + added
             persist()
             importing = false
+            enqueueAnalysis(added.map { it.id }, front = true)
             message = if (added.size == uris.size) "${added.size} audio nampidirina"
             else "${added.size}/${uris.size} nampidirina (MP3 sy WAV ihany)"
         }
@@ -506,9 +524,68 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         pushAutoPlay()
     }
 
+    /** Fanitsiana tanana: ny valeur novaina dia voamarika "manuel" ka tsy soloin'ny analyse auto. */
     fun updateTrackInfo(t: Track, key: Int, bpm: Int) {
-        tracks = tracks.map { if (it.id == t.id) it.copy(key = key, bpm = bpm) else it }
+        tracks = tracks.map {
+            if (it.id == t.id) it.copy(
+                key = key,
+                bpm = bpm,
+                keyManual = it.keyManual || key != it.key,
+                bpmManual = it.bpmManual || bpm != it.bpm
+            ) else it
+        }
         persist()
+    }
+
+    /** Averina ny analyse (manala ny marika manuel) raha diso ny valiny na tsy nahomby. */
+    fun reanalyze(t: Track) {
+        tracks = tracks.map { if (it.id == t.id) it.copy(keyManual = false, bpmManual = false, analyzed = false) else it }
+        persist()
+        enqueueAnalysis(listOf(t.id), front = true)
+    }
+
+    fun readPeaks(t: Track): ByteArray? = lib.readPeaks(t)
+
+    private fun refreshAnalyzing() {
+        analyzing = analysisQueue.toSet() + listOfNotNull(analysisCurrent)
+    }
+
+    private fun enqueueAnalysis(ids: List<String>, front: Boolean) {
+        val fresh = ids.filter { it != analysisCurrent && it !in analysisQueue }
+        if (fresh.isEmpty()) return
+        if (analysisQueue.isEmpty() && analysisCurrent == null) {
+            analysisTotal = 0
+            analysisDone = 0
+        }
+        analysisTotal += fresh.size
+        if (front) fresh.reversed().forEach { analysisQueue.addFirst(it) } else fresh.forEach { analysisQueue.addLast(it) }
+        refreshAnalyzing()
+        if (analysisJob?.isActive == true) return
+        analysisJob = viewModelScope.launch {
+            while (analysisQueue.isNotEmpty()) {
+                val id = analysisQueue.removeFirst()
+                analysisCurrent = id
+                refreshAnalyzing()
+                val track = tracks.firstOrNull { it.id == id }
+                if (track != null) {
+                    val res = withContext(Dispatchers.Default) {
+                        try { AudioAnalyzer.analyze(lib.fileOf(track)) } catch (e: Throwable) { null }
+                    }
+                    if (res != null) withContext(Dispatchers.IO) { lib.savePeaks(id, res.peaks) }
+                    tracks = tracks.map {
+                        if (it.id != id) it else it.copy(
+                            key = if (it.keyManual || res == null) it.key else res.key,
+                            bpm = if (it.bpmManual || res == null) it.bpm else res.bpm,
+                            analyzed = true
+                        )
+                    }
+                    persist()
+                }
+                analysisDone++
+                analysisCurrent = null
+                refreshAnalyzing()
+            }
+        }
     }
 
     fun next() {

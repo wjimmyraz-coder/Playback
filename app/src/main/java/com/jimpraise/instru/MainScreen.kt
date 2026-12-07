@@ -593,6 +593,7 @@ private fun TrackRow(
                 "${fmt(t.durationMs)} · ${t.ext.uppercase()}" +
                     (if (t.key >= 0) " · ${Keys.label(t.key)}" else "") +
                     (if (t.bpm > 0) " · ${t.bpm} BPM" else "") +
+                    (if (t.id in vm.analyzing && (t.key < 0 || t.bpm <= 0)) " · Analyse en cours…" else "") +
                     if (showCategory) " · ${Cat.label(t.category)}" else ""
             )
         },
