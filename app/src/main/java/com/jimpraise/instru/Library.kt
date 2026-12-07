@@ -25,8 +25,21 @@ data class Track(
     val addedAt: Long = System.currentTimeMillis(),
     val category: Int = Cat.COMPLETS,
     /** Id an'ilay original raha copie avy any amin'ny Playbacks complets. */
-    val sourceId: String? = null
+    val sourceId: String? = null,
+    /** Tonalité: -1 = tsy voafaritra, 0..11 = majeur, 12..23 = mineur (+ ny root). */
+    val key: Int = -1,
+    /** BPM: 0 = tsy voafaritra. */
+    val bpm: Int = 0
 )
+
+object Keys {
+    private val names = arrayOf("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+    fun label(k: Int): String =
+        if (k < 0 || k > 23) "Tsy voafaritra" else names[k % 12] + if (k >= 12) " mineur" else " majeur"
+
+    fun shifted(k: Int, semitones: Int): Int =
+        if (k < 0) -1 else (k / 12) * 12 + (((k % 12) + semitones) % 12 + 12) % 12
+}
 
 /** Bibliotheka: ny audio dia ampidirina (copy) ao anatin'ny stockage pribé an'ny app. */
 class Library(private val ctx: Context) {
@@ -50,7 +63,9 @@ class Library(private val ctx: Context) {
                     favorite = o.optBoolean("fav"),
                     addedAt = o.optLong("added"),
                     category = o.optInt("cat", Cat.COMPLETS),
-                    sourceId = if (o.has("src")) o.getString("src") else null
+                    sourceId = if (o.has("src")) o.getString("src") else null,
+                    key = o.optInt("key", -1),
+                    bpm = o.optInt("bpm", 0)
                 )
             }.filter { fileOf(it).exists() }
         }
@@ -70,6 +85,8 @@ class Library(private val ctx: Context) {
                     .put("fav", it.favorite)
                     .put("added", it.addedAt)
                     .put("cat", it.category)
+                    .put("key", it.key)
+                    .put("bpm", it.bpm)
                     .apply { it.sourceId?.let { src -> put("src", src) } }
             )
         }

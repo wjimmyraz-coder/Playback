@@ -3,6 +3,7 @@ package com.jimpraise.instru
 import android.app.Application
 import android.content.ComponentName
 import android.net.Uri
+import android.os.Bundle
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,11 +11,13 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +65,20 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     var loopA by mutableStateOf(-1L)
     var loopB by mutableStateOf(-1L)
     var sleepRemaining by mutableStateOf(0)
+    var volume by mutableStateOf(prefs.volume)
+    var countdown by mutableStateOf(0)
+    var countdownSec by mutableStateOf(prefs.countdownSec)
+    var fadeInSec by mutableStateOf(prefs.fadeInSec)
+    var fadeOutSec by mutableStateOf(prefs.fadeOutSec)
+    var autoPlayComplets by mutableStateOf(prefs.autoPlayComplets)
+    var autoPlayConcert by mutableStateOf(prefs.autoPlayConcert)
+    var nextTitle by mutableStateOf<String?>(null)
+
+    private var fade = 1f
+    private var fadingOut = false
+    private var fadeJob: Job? = null
+    private var countdownJob: Job? = null
+    private var queueCat = Cat.COMPLETS
 
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -79,6 +96,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             loopA = -1L
             loopB = -1L
             positionMs = 0L
+            tracks.firstOrNull { it.id == currentId }?.let {
+                if (it.category != queueCat) {
+                    queueCat = it.category
+                    pushAutoPlay()
+                }
+            }
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) {
@@ -121,6 +144,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 shuffle = c.shuffleModeEnabled
                 speed = c.playbackParameters.speed
                 semitones = (12.0 * ln(c.playbackParameters.pitch.toDouble()) / ln(2.0)).roundToInt()
+                applyVolume()
+                pushAutoPlay()
             } catch (e: Exception) {
                 message = "Lecteur indisponible"
             }
@@ -132,6 +157,10 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         positionMs = c.currentPosition
         val d = c.duration
         durationMs = if (d > 0) d else (currentTrack?.durationMs ?: 0L)
+        val ni = c.nextMediaItemIndex
+        nextTitle = if (ni != C.INDEX_UNSET && ni < c.mediaItemCount) {
+            c.getMediaItemAt(ni).mediaMetadata.title?.toString()
+        } else null
         if (loopA >= 0 && loopB > loopA && c.isPlaying && positionMs >= loopB) {
             c.seekTo(loopA)
         }
@@ -298,10 +327,10 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private fun pitchFor(semi: Int): Float = 2.0.pow(semi / 12.0).toFloat()
 
-    fun play(list: List<Track>, index: Int) {
+    private fun loadQueue(list: List<Track>, index: Int): Boolean {
         val c = controller ?: run {
             message = "Lecteur tsy vonona"
-            return
+            return false
         }
         val items = list.map { t ->
             MediaItem.Builder()
@@ -315,14 +344,171 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 )
                 .build()
         }
+        cancelCountdown()
+        fadeJob?.cancel()
+        fadingOut = false
+        fade = 1f
+        applyVolume()
+        c.pause()
+        queueCat = list.getOrNull(index)?.category ?: Cat.COMPLETS
+        pushAutoPlay()
         c.setMediaItems(items, index, 0L)
         c.prepare()
-        c.play()
+        return true
+    }
+
+    fun play(list: List<Track>, index: Int) {
+        if (loadQueue(list, index)) startSmooth()
+    }
+
+    /** Mode Concert: manomana ny lisitry ny concert nefa tsy mandeha (raha tsy concert no mandeha). */
+    fun prepareConcert(list: List<Track>) {
+        if (list.isEmpty()) return
+        if (currentTrack?.category == Cat.CONCERT && (controller?.mediaItemCount ?: 0) > 0) return
+        loadQueue(list, 0)
+    }
+
+    private fun applyVolume() {
+        controller?.volume = (volume * fade).coerceIn(0f, 1f)
+    }
+
+    fun changeVolume(v: Float) {
+        volume = v.coerceIn(0f, 1f)
+        prefs.volume = volume
+        applyVolume()
+    }
+
+    private fun pushAutoPlay() {
+        val c = controller ?: return
+        val auto = if (queueCat == Cat.CONCERT) autoPlayConcert else autoPlayComplets
+        c.sendCustomCommand(
+            SessionCommand(CMD_PAUSE_AT_END, Bundle.EMPTY),
+            Bundle().apply { putBoolean(ARG_PAUSE, !auto) }
+        )
+    }
+
+    private fun ramp(from: Float, to: Float, sec: Int, then: (() -> Unit)? = null) {
+        fadeJob?.cancel()
+        fadeJob = viewModelScope.launch {
+            val total = sec * 1000L
+            val start = SystemClock.elapsedRealtime()
+            while (true) {
+                val e = SystemClock.elapsedRealtime() - start
+                if (e >= total) break
+                fade = from + (to - from) * (e.toFloat() / total)
+                applyVolume()
+                delay(40)
+            }
+            fade = to
+            applyVolume()
+            then?.invoke()
+        }
+    }
+
+    private fun beginPlay() {
+        val c = controller ?: return
+        fadingOut = false
+        fadeJob?.cancel()
+        if (fadeInSec > 0) {
+            fade = 0f
+            applyVolume()
+            c.play()
+            ramp(0f, 1f, fadeInSec)
+        } else {
+            fade = 1f
+            applyVolume()
+            c.play()
+        }
+    }
+
+    private fun startSmooth() {
+        val c = controller ?: return
+        cancelCountdown()
+        val atStart = c.currentPosition < 500 ||
+            (c.duration > 0 && c.currentPosition >= c.duration - 500) // arrêt auto: hira manaraka no hanomboka
+        if (countdownSec > 0 && atStart) {
+            countdownJob = viewModelScope.launch {
+                for (i in countdownSec downTo 1) {
+                    countdown = i
+                    delay(1000)
+                }
+                countdown = 0
+                beginPlay()
+            }
+        } else {
+            beginPlay()
+        }
+    }
+
+    fun cancelCountdown() {
+        countdownJob?.cancel()
+        countdownJob = null
+        countdown = 0
+    }
+
+    private fun pauseNow() {
+        fadeJob?.cancel()
+        fadingOut = false
+        controller?.pause()
+        fade = 1f
+        applyVolume()
     }
 
     fun togglePlay() {
         val c = controller ?: return
-        if (c.isPlaying) c.pause() else c.play()
+        if (countdown > 0) {
+            cancelCountdown()
+            return
+        }
+        if (c.isPlaying) {
+            if (fadingOut || fadeOutSec <= 0) {
+                pauseNow() // tsindry faharoa = arrêt immédiat
+            } else {
+                fadingOut = true
+                ramp(fade, 0f, fadeOutSec) { pauseNow() }
+            }
+        } else {
+            startSmooth()
+        }
+    }
+
+    /** Arrêt immédiat: mijanona ary miverina amin'ny fiandohan'ny hira. */
+    fun stop() {
+        cancelCountdown()
+        pauseNow()
+        controller?.seekTo(0L)
+        positionMs = 0L
+    }
+
+    fun updateCountdown(sec: Int) {
+        countdownSec = sec
+        prefs.countdownSec = sec
+    }
+
+    fun updateFadeIn(sec: Int) {
+        fadeInSec = sec
+        prefs.fadeInSec = sec
+    }
+
+    fun updateFadeOut(sec: Int) {
+        fadeOutSec = sec
+        prefs.fadeOutSec = sec
+    }
+
+    fun updateAutoPlay(category: Int, v: Boolean) {
+        if (category == Cat.CONCERT) {
+            autoPlayConcert = v
+            prefs.autoPlayConcert = v
+        } else {
+            autoPlayComplets = v
+            prefs.autoPlayComplets = v
+        }
+        pushAutoPlay()
+    }
+
+    fun updateTrackInfo(t: Track, key: Int, bpm: Int) {
+        tracks = tracks.map { if (it.id == t.id) it.copy(key = key, bpm = bpm) else it }
+        persist()
     }
 
     fun next() {

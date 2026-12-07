@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.AlertDialog
@@ -114,7 +115,10 @@ fun AppRoot(
     when {
         !vm.hasPin -> PinSetupScreen(onDone = { vm.createPin(it) })
         vm.locked -> LockScreen(vm, canBiometric, onBiometric)
-        else -> MainScreen(vm, onPick, bioHardware)
+        else -> Box(Modifier.fillMaxSize()) {
+            MainScreen(vm, onPick, bioHardware)
+            CountdownOverlay(vm)
+        }
     }
 }
 
@@ -126,6 +130,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
     var screen by remember { mutableStateOf(Screen.LIBRARY) }
     var libCategory by remember { mutableStateOf<Int?>(null) }
     var showPlayer by remember { mutableStateOf(false) }
+    var showConcert by remember { mutableStateOf(false) }
     val snack = remember { SnackbarHostState() }
 
     LaunchedEffect(vm.message) {
@@ -135,7 +140,10 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
         }
     }
 
-    if (showPlayer && vm.currentTrack != null) {
+    if (showConcert && vm.currentTrack != null) {
+        BackHandler { showConcert = false }
+        ConcertScreen(vm, onClose = { showConcert = false })
+    } else if (showPlayer && vm.currentTrack != null) {
         BackHandler { showPlayer = false }
         PlayerScreen(vm, onClose = { showPlayer = false })
     } else {
@@ -260,7 +268,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         Screen.LIBRARY -> {
                             val c = libCategory
                             if (c == null) LibraryHome(vm) { libCategory = it }
-                            else TrackListScreen(vm, c, false) { showPlayer = true }
+                            else TrackListScreen(vm, c, false, onOpenConcert = { showConcert = true }) { showPlayer = true }
                         }
                         Screen.FAVORITES -> TrackListScreen(vm, null, true) { showPlayer = true }
                         Screen.SETTINGS -> SettingsScreen(vm, bioHardware)
@@ -302,8 +310,16 @@ private fun QuickSwitch(label: String, checked: Boolean, enabled: Boolean, onCha
 }
 
 @Composable
-fun TrackListScreen(vm: AppViewModel, category: Int?, favoritesOnly: Boolean, onOpenPlayer: () -> Unit) {
+fun TrackListScreen(
+    vm: AppViewModel,
+    category: Int?,
+    favoritesOnly: Boolean,
+    onOpenConcert: () -> Unit = {},
+    onOpenPlayer: () -> Unit
+) {
     var query by remember { mutableStateOf("") }
+    var sort by remember { mutableStateOf(0) }
+    var sortMenu by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     val selectable = category == Cat.COMPLETS
     var toRename by remember { mutableStateOf<Track?>(null) }
@@ -311,23 +327,63 @@ fun TrackListScreen(vm: AppViewModel, category: Int?, favoritesOnly: Boolean, on
 
     val inCat = if (category == null) vm.tracks else vm.tracks.filter { it.category == category }
     val base = if (favoritesOnly) inCat.filter { it.favorite } else inCat
-    val list = base.filter { it.title.contains(query, ignoreCase = true) }
+    val sorted = when (sort) {
+        1 -> base.sortedBy { it.title.lowercase() }
+        2 -> base.sortedByDescending { it.addedAt }
+        else -> base
+    }
+    val list = sorted.filter { it.title.contains(query, ignoreCase = true) }
     // ny voafantina izay mbola misy ihany
     val validSelected = selected.filter { id -> inCat.any { it.id == id } }.toSet()
 
     Column(Modifier.fillMaxSize()) {
         if (vm.importing) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (inCat.isNotEmpty()) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                singleLine = true,
-                placeholder = { Text("Rechercher") },
-                leadingIcon = { Icon(Icons.Default.Search, null) },
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    placeholder = { Text("Rechercher") },
+                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                    modifier = Modifier.weight(1f)
+                )
+                Box {
+                    IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.SortByAlpha, "Trier") }
+                    DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                        listOf(0 to "Filaharan'ny fampidirana", 1 to "Abidy (A → Z)", 2 to "Daty (vaovao aloha)")
+                            .forEach { (v, label) ->
+                                DropdownMenuItem(
+                                    text = { Text((if (sort == v) "✓ " else "") + label) },
+                                    onClick = {
+                                        sort = v
+                                        sortMenu = false
+                                    }
+                                )
+                            }
+                    }
+                }
+            }
+        }
+        if (category == Cat.CONCERT && inCat.isNotEmpty()) {
+            Button(
+                onClick = {
+                    vm.prepareConcert(list)
+                    onOpenConcert()
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+                    .padding(horizontal = 16.dp)
+            ) {
+                Icon(Icons.Default.Mic, null, Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text("Mode Concert")
+            }
         }
         if (selectable && inCat.isNotEmpty()) {
             val allIds = list.map { it.id }.toSet()
@@ -535,6 +591,8 @@ private fun TrackRow(
         supportingContent = {
             Text(
                 "${fmt(t.durationMs)} · ${t.ext.uppercase()}" +
+                    (if (t.key >= 0) " · ${Keys.label(t.key)}" else "") +
+                    (if (t.bpm > 0) " · ${t.bpm} BPM" else "") +
                     if (showCategory) " · ${Cat.label(t.category)}" else ""
             )
         },

@@ -19,6 +19,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -34,6 +37,14 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import android.os.SystemClock
+import kotlin.math.roundToInt
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,6 +74,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
     val t = vm.currentTrack ?: return
     var drag by remember { mutableStateOf<Float?>(null) }
     var showSleep by remember { mutableStateOf(false) }
+    var showInfo by remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
 
     Column(
@@ -119,7 +131,16 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                infoLine(t, vm.semitones, vm.speed),
+                style = MaterialTheme.typography.titleSmall,
+                color = primary
+            )
+            IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Edit, "Modifier tonalité et BPM") }
+        }
+
+        Spacer(Modifier.height(4.dp))
         val dur = vm.durationMs.coerceAtLeast(1L).toFloat()
         Slider(
             value = drag ?: vm.positionMs.toFloat().coerceIn(0f, dur),
@@ -155,6 +176,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                     Modifier.size(38.dp)
                 )
             }
+            IconButton(onClick = { vm.stop() }) { Icon(Icons.Default.Stop, "Stop", Modifier.size(30.dp)) }
             IconButton(onClick = { vm.next() }) { Icon(Icons.Default.SkipNext, "Suivant", Modifier.size(34.dp)) }
             IconButton(onClick = { vm.cycleRepeat() }) {
                 Icon(
@@ -165,7 +187,16 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.VolumeUp, "Volume")
+            Slider(
+                value = vm.volume,
+                onValueChange = { vm.changeVolume(it) },
+                modifier = Modifier.weight(1f).padding(start = 8.dp)
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Outils instrumentaux", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -213,6 +244,48 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                     }
                 }
 
+                // Tap BPM
+                var taps by remember(t.id) { mutableStateOf(listOf<Long>()) }
+                val tapBpm = if (taps.size >= 3) {
+                    (60000.0 / taps.zipWithNext { a, b -> b - a }.average()).roundToInt()
+                } else 0
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(onClick = {
+                        val now = SystemClock.elapsedRealtime()
+                        val last = taps.lastOrNull()
+                        val base = if (last != null && now - last > 2500) emptyList() else taps
+                        taps = (base + now).takeLast(8)
+                    }) { Text("Tap BPM") }
+                    Text(
+                        if (tapBpm > 0) "$tapBpm BPM" else "Tsindrio araka ny rythme (3 farafahakeliny)",
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    if (tapBpm in 30..300) {
+                        TextButton(onClick = {
+                            vm.updateTrackInfo(t, t.key, tapBpm)
+                            taps = emptyList()
+                        }) { Text("Appliquer") }
+                    }
+                }
+
+                // Lecture automatique / arrêt automatique
+                val autoOn = if (t.category == Cat.CONCERT) vm.autoPlayConcert else vm.autoPlayComplets
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Lecture automatique")
+                        Text(
+                            if (autoOn) "Mandeha ho azy ny manaraka" else "Miandry ny Play aorian'ny hira tsirairay",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = autoOn, onCheckedChange = { vm.updateAutoPlay(t.category, it) })
+                }
+
                 // Minuteur de sommeil
                 OutlinedButton(onClick = { showSleep = true }) {
                     Icon(Icons.Default.Timer, null, Modifier.size(18.dp))
@@ -225,6 +298,17 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (showInfo) {
+        TrackInfoDialog(
+            t = t,
+            onSave = { k, b ->
+                vm.updateTrackInfo(t, k, b)
+                showInfo = false
+            },
+            onDismiss = { showInfo = false }
+        )
     }
 
     if (showSleep) {
@@ -249,4 +333,43 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
             dismissButton = { TextButton(onClick = { showSleep = false }) { Text("Fermer") } }
         )
     }
+}
+
+@Composable
+private fun TrackInfoDialog(t: Track, onSave: (Int, Int) -> Unit, onDismiss: () -> Unit) {
+    var key by remember(t.id) { mutableStateOf(t.key) }
+    var bpm by remember(t.id) { mutableStateOf(if (t.bpm > 0) t.bpm.toString() else "") }
+    var menu by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Tonalité sy BPM") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box {
+                    OutlinedButton(onClick = { menu = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(Keys.label(key))
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        (listOf(-1) + (0..23)).forEach { k ->
+                            DropdownMenuItem(text = { Text(Keys.label(k)) }, onClick = {
+                                key = k
+                                menu = false
+                            })
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = bpm,
+                    onValueChange = { bpm = it.filter(Char::isDigit).take(3) },
+                    label = { Text("BPM (30–300)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(key, bpm.toIntOrNull()?.takeIf { it in 30..300 } ?: 0) }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
+    )
 }

@@ -49,6 +49,32 @@ class Prefs(context: Context) {
         get() = sp.getInt("theme", 0)
         set(v) { sp.edit().putInt("theme", v).apply() }
 
+    var volume: Float
+        get() = sp.getFloat("volume", 1f)
+        set(v) { sp.edit().putFloat("volume", v).apply() }
+
+    var countdownSec: Int
+        get() = sp.getInt("countdown", 0)
+        set(v) { sp.edit().putInt("countdown", v).apply() }
+
+    var fadeInSec: Int
+        get() = sp.getInt("fade_in", 0)
+        set(v) { sp.edit().putInt("fade_in", v).apply() }
+
+    var fadeOutSec: Int
+        get() = sp.getInt("fade_out", 0)
+        set(v) { sp.edit().putInt("fade_out", v).apply() }
+
+    /** Playbacks complets: mandeha ho azy ny manaraka (comportement taloha). */
+    var autoPlayComplets: Boolean
+        get() = sp.getBoolean("auto_complets", true)
+        set(v) { sp.edit().putBoolean("auto_complets", v).apply() }
+
+    /** Playbacks concert: par défaut arrêt automatique. */
+    var autoPlayConcert: Boolean
+        get() = sp.getBoolean("auto_concert", false)
+        set(v) { sp.edit().putBoolean("auto_concert", v).apply() }
+
     var blockScreenshots: Boolean
         get() = sp.getBoolean("secure", true)
         set(v) { sp.edit().putBoolean("secure", v).apply() }

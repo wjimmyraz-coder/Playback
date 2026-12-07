@@ -35,6 +35,10 @@ private val delayOptions = listOf(
     60 to "1 minute",
     300 to "5 minutes"
 )
+private val countdownOptions = listOf(0 to "Désactivé", 3 to "3 secondes", 5 to "5 secondes", 10 to "10 secondes")
+private val fadeOptions = listOf(
+    0 to "Désactivé", 1 to "1 seconde", 2 to "2 secondes", 3 to "3 secondes", 5 to "5 secondes"
+)
 private val themeOptions = listOf(0 to "Système", 1 to "Clair", 2 to "Sombre")
 
 @Composable
@@ -68,6 +72,9 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean) {
     var showDelay by remember { mutableStateOf(false) }
     var showTheme by remember { mutableStateOf(false) }
     var showWipe by remember { mutableStateOf(false) }
+    var showCountdown by remember { mutableStateOf(false) }
+    var showFadeIn by remember { mutableStateOf(false) }
+    var showFadeOut by remember { mutableStateOf(false) }
     val bytes = remember(vm.tracks) { vm.storageBytes() }
     val hw = bioHardware()
 
@@ -108,6 +115,38 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean) {
             "Thème",
             themeOptions.first { it.first == vm.themeMode }.second,
             onClick = { showTheme = true }
+        )
+
+        HorizontalDivider(Modifier.padding(top = 8.dp))
+        SectionTitle("Lecture")
+        SettingRow(
+            "Compte à rebours",
+            countdownOptions.first { it.first == vm.countdownSec }.second,
+            onClick = { showCountdown = true }
+        )
+        SettingRow(
+            "Fade In",
+            fadeOptions.first { it.first == vm.fadeInSec }.second,
+            onClick = { showFadeIn = true }
+        )
+        SettingRow(
+            "Fade Out",
+            fadeOptions.first { it.first == vm.fadeOutSec }.second,
+            onClick = { showFadeOut = true }
+        )
+        SettingRow(
+            "Lecture automatique · Playbacks complets",
+            if (vm.autoPlayComplets) "Mandeha ho azy ny manaraka" else "Arrêt automatique",
+            trailing = {
+                Switch(checked = vm.autoPlayComplets, onCheckedChange = { vm.updateAutoPlay(Cat.COMPLETS, it) })
+            }
+        )
+        SettingRow(
+            "Lecture automatique · Playbacks concert",
+            if (vm.autoPlayConcert) "Mandeha ho azy ny manaraka" else "Arrêt automatique (par défaut)",
+            trailing = {
+                Switch(checked = vm.autoPlayConcert, onCheckedChange = { vm.updateAutoPlay(Cat.CONCERT, it) })
+            }
         )
 
         HorizontalDivider(Modifier.padding(top = 8.dp))
@@ -161,6 +200,24 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean) {
         ChoiceDialog("Thème", themeOptions, vm.themeMode, { showTheme = false }) {
             vm.updateTheme(it)
             showTheme = false
+        }
+    }
+    if (showCountdown) {
+        ChoiceDialog("Compte à rebours", countdownOptions, vm.countdownSec, { showCountdown = false }) {
+            vm.updateCountdown(it)
+            showCountdown = false
+        }
+    }
+    if (showFadeIn) {
+        ChoiceDialog("Fade In", fadeOptions, vm.fadeInSec, { showFadeIn = false }) {
+            vm.updateFadeIn(it)
+            showFadeIn = false
+        }
+    }
+    if (showFadeOut) {
+        ChoiceDialog("Fade Out", fadeOptions, vm.fadeOutSec, { showFadeOut = false }) {
+            vm.updateFadeOut(it)
+            showFadeOut = false
         }
     }
     if (showWipe) {
