@@ -15,7 +15,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
-      - run: gradle assembleDebug bundleDebug
+      - name: Prepare signing key
+env:
+KS_B64: ${{ secrets.JIM_KEYSTORE_B64 }}
+run: |
+echo "$KS_B64" | base64 -d > app/jim.keystore
+test -s app/jim.keystore
+- run: gradle assembleDebug bundleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: JimPraise-apk
