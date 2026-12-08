@@ -6,7 +6,11 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 
 /** Rohy audio marina isaky ny toko (assets/bible/audio.tsv: version, boky, toko, url, url2). */
 object BibleAudioIndex {
@@ -29,16 +33,38 @@ object BibleAudioIndex {
         return m
     }
 
-    /** Lisitry ny rohy (voalohany, fanampiny) na lisitra foana raha tsy misy audio. */
-    fun urls(ctx: Context, verCode: String, book: Int, chapter: Int): List<String> =
-        load(ctx)["$verCode|$book|$chapter"] ?: emptyList()
+    /**
+     * Lisitry ny rohy (voalohany, fanampiny) na lisitra foana raha tsy misy audio.
+     * Ny Baiboly Malagasy rehetra (MG65 sy DIEM) dia mampiasa ny audio Malagasy avy ao amin'ny audio.tsv.
+     */
+    fun urls(ctx: Context, verCode: String, book: Int, chapter: Int): List<String> {
+        // DIEM: Joela 3 toko fa 4 ny audio MG65 -> tsy mifanaraka, ka tsy atolotra
+        if (verCode == "diem" && book == 29) return emptyList()
+        val key = if (verCode == "diem") "mg1865" else verCode
+        return load(ctx)["$key|$book|$chapter"] ?: emptyList()
+    }
 
     fun has(ctx: Context, verCode: String, book: Int, chapter: Int) = urls(ctx, verCode, book, chapter).isNotEmpty()
 }
 
 /** Mpilalao audio ho an'ny toko. Raha tsy mandeha ny rohy voalohany dia manandrana ny manaraka. */
+@OptIn(UnstableApi::class)
 class BibleAudioPlayer(ctx: Context, private val onEnded: () -> Unit, private val onFailed: () -> Unit) {
-    private val player: ExoPlayer = ExoPlayer.Builder(ctx.applicationContext).build().apply {
+    // Fotoana lava kokoa (server miadana) + mamela redirect HTTP->HTTPS
+    private val player: ExoPlayer = ExoPlayer.Builder(ctx.applicationContext)
+        .setMediaSourceFactory(
+            DefaultMediaSourceFactory(
+                DefaultDataSource.Factory(
+                    ctx.applicationContext,
+                    DefaultHttpDataSource.Factory()
+                        .setConnectTimeoutMs(30_000)
+                        .setReadTimeoutMs(30_000)
+                        .setAllowCrossProtocolRedirects(true)
+                        .setUserAgent("Mozilla/5.0 (Linux; Android) JimPraise")
+                )
+            )
+        )
+        .build().apply {
         setAudioAttributes(
             AudioAttributes.Builder().setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).setUsage(C.USAGE_MEDIA).build(),
             true
@@ -48,6 +74,7 @@ class BibleAudioPlayer(ctx: Context, private val onEnded: () -> Unit, private va
     }
     private var urls: List<String> = emptyList()
     private var idx = 0
+    private var tries = 0
 
     init {
         player.addListener(object : Player.Listener {
@@ -55,7 +82,10 @@ class BibleAudioPlayer(ctx: Context, private val onEnded: () -> Unit, private va
                 if (state == Player.STATE_ENDED) onEnded()
             }
             override fun onPlayerError(error: PlaybackException) {
-                if (idx + 1 < urls.size) { idx++; start() } else onFailed()
+                // Averina indray ny rohy iray mandra-pandefa ny manaraka (indroa ny tsirairay)
+                if (tries < 1) { tries++; start() }
+                else if (idx + 1 < urls.size) { idx++; tries = 0; start() }
+                else onFailed()
             }
         })
     }
@@ -68,7 +98,7 @@ class BibleAudioPlayer(ctx: Context, private val onEnded: () -> Unit, private va
 
     fun play(list: List<String>) {
         if (list.isEmpty()) { onFailed(); return }
-        urls = list; idx = 0
+        urls = list; idx = 0; tries = 0
         start()
     }
 
