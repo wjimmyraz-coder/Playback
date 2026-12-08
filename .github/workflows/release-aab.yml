@@ -1,0 +1,53 @@
+name: Build Release AAB
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: Prepare signing key
+        env:
+          KS_B64: ${{ secrets.JIM_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "Secret JIM_KEYSTORE_B64 is missing"; exit 1
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/jim-release.keystore"
+
+      - name: Check keystore
+        env:
+          JIM_KEYSTORE_PASSWORD: ${{ secrets.JIM_KEYSTORE_PASSWORD }}
+          JIM_KEY_ALIAS: ${{ secrets.JIM_KEY_ALIAS }}
+        run: |
+          keytool -list -keystore "$RUNNER_TEMP/jim-release.keystore" \
+            -storepass "$JIM_KEYSTORE_PASSWORD" -alias "$JIM_KEY_ALIAS" \
+            | grep -E "Alias name|SHA-1|Entry type|SHA256"
+
+      - name: Build signed release
+        env:
+          JIM_KEYSTORE_PATH: ${{ runner.temp }}/jim-release.keystore
+          JIM_KEYSTORE_PASSWORD: ${{ secrets.JIM_KEYSTORE_PASSWORD }}
+          JIM_KEY_ALIAS: ${{ secrets.JIM_KEY_ALIAS }}
+          JIM_KEY_PASSWORD: ${{ secrets.JIM_KEY_PASSWORD }}
+        run: gradle bundleRelease assembleRelease
+
+      - name: Verify AAB is signed
+        run: |
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tee verify.txt
+          grep -q "jar verifi
