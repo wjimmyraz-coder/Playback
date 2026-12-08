@@ -22,10 +22,10 @@ android {
 
     signingConfigs {
         create("jim") {
-            storeFile = file("jim.keystore")
-            storePassword = "jim123456"
-            keyAlias = "jim"
-            keyPassword = "jim123456"
+ storeFile = file(System.getenv("JIM_KEYSTORE_PATH") ?: "jim.keystore")
+ storePassword = System.getenv("JIM_KEYSTORE_PASSWORD")
+ keyAlias = System.getenv("JIM_KEY_ALIAS")
+ keyPassword = System.getenv("JIM_KEY_PASSWORD")
         }
     }
 
