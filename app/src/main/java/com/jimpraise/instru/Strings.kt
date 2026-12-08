@@ -287,33 +287,6 @@ object T {
         "Christian music application dedicated to praising and worshipping God."
     )
     val aboutRights get() = tr("Zo rehetra voatokana.", "Tous droits réservés.", "All rights reserved.")
-    val aboutFeaturesTitle get() = tr("Fitaovana ho an'ny mpihira sy mpitendry:", "Outils pour chanteurs et musiciens :", "Tools for singers and musicians:")
-    val aboutF1 get() = tr(
-        "• Hafainganana 0.5× – 1.5× tsy manova ny feo",
-        "• Vitesse 0,5× – 1,5× sans changer la hauteur",
-        "• Speed 0.5× – 1.5× without changing pitch"
-    )
-    val aboutF2 get() = tr(
-        "• Tonalité ±12 demi-tons (hanamora ny feo amin'ny mpihira)",
-        "• Tonalité ±12 demi-tons (pour adapter la voix du chanteur)",
-        "• Key ±12 semitones (to suit the singer's voice)"
-    )
-    val aboutF3 get() = tr(
-        "• Boucle A–B hiverenana amin'ny ampahany iray",
-        "• Boucle A–B pour répéter un passage",
-        "• A–B loop to repeat a section"
-    )
-    val aboutF4 get() = tr("• Minuteur ho an'ny torimaso", "• Minuteur de sommeil", "• Sleep timer")
-    val aboutF5 get() = tr(
-        "• Favoris, fikarohana, fanovana anarana",
-        "• Favoris, recherche, renommage",
-        "• Favorites, search, renaming"
-    )
-    val aboutF6 get() = tr(
-        "• Mitohy mihaino rehefa mihidy ny écran (notification)",
-        "• Lecture en arrière-plan, écran éteint (notification)",
-        "• Keeps playing with the screen off (notification)"
-    )
 
     // ---------- Lecteur ----------
     val playerEmptyTitle get() = tr("Tsy misy playback mandeha", "Aucun playback en cours", "Nothing is playing")
@@ -392,4 +365,93 @@ object T {
     val create get() = tr("Hamorona", "Créer", "Create")
     val save get() = tr("Tehirizo", "Enregistrer", "Save")
     val noAudioYet get() = tr("Mbola tsy misy audio ao amin'ny bibliotheka.", "Aucun audio dans la bibliothèque.", "No audio in the library yet.")
+
+    // ---------- Notifications ----------
+    val notifications get() = tr("Fampandrenesana", "Notifications", "Notifications")
+    val notifReceive get() = tr("Handray fampandrenesana", "Recevoir les notifications", "Receive notifications")
+    val notifConsentInfo get() = tr(
+        "Mba hahazoana vaovao momba ny mise à jour sy hafatra manan-danja avy amin'ny administrateur. Tsy mila compte, ary tsy misy data manokana alefa any amin'ny serveur.",
+        "Pour recevoir les annonces de mise à jour et les messages importants de l'administrateur. Aucun compte requis, aucune donnée personnelle envoyée.",
+        "To receive update announcements and important messages from the administrator. No account needed, no personal data sent."
+    )
+    val notifNeedInternet get() = tr("Mila connexion internet ny fandraisana hafatra vaovao.", "Une connexion internet est nécessaire pour recevoir de nouveaux messages.", "An internet connection is needed to receive new messages.")
+    val notifEmpty get() = tr("Mbola tsy misy hafatra.", "Aucun message pour le moment.", "No messages yet.")
+    val notifMarkAll get() = tr("Hamaky rehetra", "Tout marquer comme lu", "Mark all as read")
+    val notifClear get() = tr("Hamafa ny tantara", "Vider l'historique", "Clear history")
+    val notifClearTitle get() = tr("Hamafa ny tantaran'ny hafatra?", "Vider l'historique des messages ?", "Clear message history?")
+    val notifOpenLink get() = tr("Sokafy ny rohy", "Ouvrir le lien", "Open link")
+    val notifOpenLinkTitle get() = tr("Hanokatra rohy ivelan'ny application?", "Ouvrir un lien externe ?", "Open an external link?")
+    val notifUnread get() = tr("tsy voavaky", "non lus", "unread")
+    val notifTypeUpdate get() = tr("Mise à jour", "Mise à jour", "Update")
+    val notifTypeImportant get() = tr("Manan-danja", "Important", "Important")
+    val notifTypeNews get() = tr("Vaovao", "Nouveautés", "News")
+    val notifTypeAdmin get() = tr("Administrateur", "Administrateur", "Administrator")
+    val aboutAdmin get() = tr("Administrateur ofisialy", "Administrateur officiel", "Official administrator")
+    val aboutApp get() = tr("Application", "Application", "Application")
+
+    // ---------- Baiboly / Fihirana ----------
+    val navBible get() = tr("Baiboly", "Bible", "Bible")
+    val navHymns get() = tr("Fihirana FFPM", "Cantiques FFPM", "FFPM Hymns")
+    val navHymnsShort get() = tr("Fihirana", "Cantiques", "Hymns")
+    val tileBibleSub get() = tr("Boky 66 · offline", "66 livres · hors ligne", "66 books · offline")
+    val tileHymnsSub get() = tr("Tononkira · offline", "Paroles · hors ligne", "Lyrics · offline")
+    val bibleOld get() = tr("Testamenta Taloha", "Ancien Testament", "Old Testament")
+    val bibleNew get() = tr("Testamenta Vaovao", "Nouveau Testament", "New Testament")
+    val bibleSearchHint get() = tr(
+        "Karohy teny na andininy (oh: Jaona 3:16)",
+        "Rechercher un mot ou un verset (ex. Jean 3:16)",
+        "Search a word or verse (e.g. John 3:16)"
+    )
+    val bibleContinue get() = tr("Hanohy ny novakiana farany", "Reprendre la dernière lecture", "Continue reading")
+    val bibleMarks get() = tr("Andininy tiana", "Versets favoris", "Favorite verses")
+    val bibleNoMarks get() = tr(
+        "Mbola tsy misy andininy tiana. Tsindrio ny andininy iray, dia safidio ny kintana.",
+        "Aucun verset favori. Touchez un verset, puis l'étoile.",
+        "No favorite verses yet. Tap a verse, then the star."
+    )
+    val bibleNoResults get() = tr("Tsy nahita valiny.", "Aucun résultat.", "No results.")
+    val bibleSearching get() = tr("Mikaroka...", "Recherche...", "Searching...")
+    fun bibleResults(n: Int) = tr("$n valiny", "$n résultat(s)", "$n result(s)")
+    val bibleChapter get() = tr("Toko", "Chapitre", "Chapter")
+    val bibleOpenRef get() = tr("Hanokatra", "Ouvrir", "Open")
+    val bibleCopy get() = tr("Adika", "Copier", "Copy")
+    val bibleShare get() = tr("Zarao", "Partager", "Share")
+    val bibleFav get() = tr("Tiana", "Favori", "Favorite")
+    val bibleCopied get() = tr("Voadika", "Copié", "Copied")
+    val bibleLoadError get() = tr("Tsy afaka namaky ity boky ity.", "Impossible de lire ce livre.", "Cannot read this book.")
+    val textSmaller get() = tr("Hamaly ny soratra", "Réduire le texte", "Smaller text")
+    val textBigger get() = tr("Hanatsara ny soratra", "Agrandir le texte", "Bigger text")
+    val hymnSearchHint get() = tr("Karohy laharana na lohateny", "Rechercher numéro ou titre", "Search number or title")
+    val hymnAll get() = tr("Rehetra", "Tous", "All")
+    val hymnFavs get() = tr("Tiana", "Favoris", "Favorites")
+    val hymnChorus get() = tr("Fiverenana", "Refrain", "Chorus")
+    val hymnWord get() = tr("Hira", "Cantique", "Hymn")
+    val hymnEmpty get() = tr("Tsy misy hira.", "Aucun cantique.", "No hymns.")
+    val hymnSampleNotice get() = tr(
+        "Santionany ihany ireto hira ireto. Miandry ny rakitra FFPM ofisialy sy ny alalana.",
+        "Ces cantiques ne sont que des exemples. En attente du fichier FFPM officiel et de l'autorisation.",
+        "These hymns are samples only. Waiting for the official FFPM file and permission."
+    )
+    val hymnDownload get() = tr("Alaivo (offline)", "Télécharger (hors ligne)", "Download (offline)")
+    val hymnDownloading get() = tr("Mandray...", "Téléchargement...", "Downloading...")
+    val hymnDownloadAll get() = tr("Alaivo daholo", "Tout télécharger", "Download all")
+    val hymnCancel get() = tr("Atsaharo", "Annuler", "Cancel")
+    val hymnPlay get() = tr("Henoy", "Écouter", "Play")
+    val hymnStop get() = tr("Ajanony", "Arrêter", "Stop")
+    val hymnDeleteAudio get() = tr("Fafao ny audio", "Supprimer l'audio", "Delete audio")
+    val hymnDownloadFail get() = tr("Tsy vita ny fakana. Hamarino ny internet.", "Échec du téléchargement. Vérifiez la connexion.", "Download failed. Check your connection.")
+    val hymnAudioError get() = tr("Tsy afaka namaky ny audio.", "Impossible de lire l'audio.", "Cannot play the audio.")
+    fun hymnAudioStatus(have: Int, total: Int) = tr("Audio: $have/$total voaray", "Audio : $have/$total téléchargés", "Audio: $have/$total downloaded")
+    fun hymnDownloadingN(i: Int, n: Int) = tr("Mandray $i/$n...", "Téléchargement $i/$n...", "Downloading $i/$n...")
+    fun hymnDownloadedN(ok: Int, n: Int) = tr("Voaray $ok/$n", "$ok/$n téléchargés", "$ok/$n downloaded")
+    val hymnImport get() = tr("Hampiditra rakitra FFPM (JSON)", "Importer un fichier FFPM (JSON)", "Import FFPM file (JSON)")
+    fun hymnImported(n: Int) = tr("Voampiditra ny hira $n", "$n cantiques importés", "$n hymns imported")
+    val hymnImportError get() = tr("Tsy mety ny rakitra.", "Fichier invalide.", "Invalid file.")
+    val aboutPrivacy get() = tr("Politique de confidentialité", "Politique de confidentialité", "Privacy policy")
+    val aboutPrivacyText get() = tr(
+        "Ny rakitsary mozika dia tehirizina ao anatin'ny stockage pribé an'ny application ao amin'ny findainao. Tsy zarainay amin'ny hafa ny rakitrao.",
+        "Vos fichiers musicaux sont conservés dans le stockage privé de l'application sur votre téléphone. Nous ne les partageons avec personne.",
+        "Your music files are kept in the app's private storage on your phone. We do not share them with anyone."
+    )
+    val aboutClose get() = tr("Akatona", "Fermer", "Close")
 }

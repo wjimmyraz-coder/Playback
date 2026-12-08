@@ -34,10 +34,13 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -94,7 +97,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 enum class Screen {
-    HOME, LIBRARY, PLAYER, FAVORITES, SETTINGS, ABOUT, SETLISTS;
+    HOME, LIBRARY, PLAYER, FAVORITES, SETTINGS, ABOUT, SETLISTS, NOTIFICATIONS, BIBLE, HYMNS, EQUALIZER;
 
     /** Titre (miova araka ny langue). */
     val label: String
@@ -106,13 +109,17 @@ enum class Screen {
             SETTINGS -> T.navSettings
             ABOUT -> T.about
             SETLISTS -> T.setlists
+            NOTIFICATIONS -> T.notifications
+            BIBLE -> T.navBible
+            HYMNS -> T.navHymns
+            EQUALIZER -> tr("Égaliseur", "Égaliseur", "Equalizer")
         }
 
     /** Onglet ambany asongadina rehefa eto ny pejy. */
     val navTab: Screen
         get() = when (this) {
-            HOME, SETLISTS -> HOME
-            ABOUT, SETTINGS -> SETTINGS
+            HOME, SETLISTS, FAVORITES -> HOME
+            ABOUT, SETTINGS, NOTIFICATIONS, EQUALIZER -> SETTINGS
             else -> this
         }
 }
@@ -184,7 +191,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
             when {
                 screen == Screen.LIBRARY && libCategory != null -> libCategory = null
                 screen == Screen.SETLISTS && setlistId != null -> setlistId = null
-                screen == Screen.ABOUT -> screen = Screen.SETTINGS
+                screen == Screen.ABOUT || screen == Screen.EQUALIZER -> screen = Screen.SETTINGS
                 else -> screen = Screen.HOME
             }
         }
@@ -220,6 +227,9 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         DrawerItem(T.navLibrary, Icons.Default.LibraryMusic, screen == Screen.LIBRARY) { go(Screen.LIBRARY) }
                         DrawerItem(T.navFavorites, Icons.Default.Favorite, screen == Screen.FAVORITES) { go(Screen.FAVORITES) }
                         DrawerItem(T.setlists, Icons.Default.QueueMusic, screen == Screen.SETLISTS) { go(Screen.SETLISTS) }
+                        DrawerItem(T.navBible, Icons.Default.MenuBook, screen == Screen.BIBLE) { go(Screen.BIBLE) }
+                        DrawerItem(T.navHymns, Icons.Default.LibraryBooks, screen == Screen.HYMNS) { go(Screen.HYMNS) }
+                        DrawerItem(tr("Égaliseur", "Égaliseur", "Equalizer"), Icons.Default.GraphicEq, screen == Screen.EQUALIZER) { go(Screen.EQUALIZER) }
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
                         Text(
@@ -248,6 +258,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                             )
                         }
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        DrawerItem(T.notifications, Icons.Default.Notifications, screen == Screen.NOTIFICATIONS, vm.unreadCount) { go(Screen.NOTIFICATIONS) }
                         DrawerItem(T.navSettings, Icons.Default.Settings, screen == Screen.SETTINGS) { go(Screen.SETTINGS) }
                         DrawerItem(T.about, Icons.Default.Info, screen == Screen.ABOUT) { go(Screen.ABOUT) }
                         DrawerItem(T.lockNow, Icons.Default.Lock, false) {
@@ -276,14 +287,18 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         },
                         navigationIcon = {
                             if ((screen == Screen.LIBRARY && libCategory != null) ||
-                                screen == Screen.SETLISTS || screen == Screen.ABOUT
+                                screen == Screen.SETLISTS || screen == Screen.ABOUT || screen == Screen.NOTIFICATIONS || screen == Screen.EQUALIZER
                             ) {
                                 IconButton(onClick = { goBack() }) {
                                     JimIcon(Icons.Default.ArrowBack, T.back)
                                 }
                             } else {
                                 IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                    JimIcon(Icons.Default.Menu, T.menu)
+                                    androidx.compose.material3.BadgedBox(badge = {
+                                        if (vm.unreadCount > 0) androidx.compose.material3.Badge()
+                                    }) {
+                                        JimIcon(Icons.Default.Menu, T.menu)
+                                    }
                                 }
                             }
                         }
@@ -294,8 +309,11 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                     // Mini-lecteur eo ambony, barre de navigation fixe eo ambany
                     Column {
                         val mini = vm.currentTrack
+                        // Baiboly: mini-lecteur miseho foana (na tsy misy hira mandeha) mba afaka henoina
+                        val idleMini = mini == null && screen == Screen.BIBLE
                         if (mini != null) MiniPlayer(vm, mini) { showPlayer = true }
-                        JimBottomBar(screen.navTab, attachedToMini = mini != null) { onTab(it) }
+                        else if (idleMini) IdleMiniPlayer(vm) { go(Screen.LIBRARY) }
+                        JimBottomBar(screen.navTab, attachedToMini = mini != null || idleMini) { onTab(it) }
                     }
                 },
                 floatingActionButton = {
@@ -320,6 +338,8 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                                 screen = Screen.LIBRARY
                             },
                             onOpenFavorites = { screen = Screen.FAVORITES },
+                            onOpenBible = { screen = Screen.BIBLE },
+                            onOpenHymns = { screen = Screen.HYMNS },
                             onOpenSetlists = {
                                 setlistId = null
                                 screen = Screen.SETLISTS
@@ -333,8 +353,12 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                             else TrackListScreen(vm, c, false, onOpenConcert = { showConcert = true }) { showPlayer = true }
                         }
                         Screen.FAVORITES -> TrackListScreen(vm, null, true) { showPlayer = true }
-                        Screen.SETTINGS -> SettingsScreen(vm, bioHardware, onOpenAbout = { screen = Screen.ABOUT })
+                        Screen.SETTINGS -> SettingsScreen(vm, bioHardware, onOpenAbout = { screen = Screen.ABOUT }, onOpenEq = { screen = Screen.EQUALIZER })
                         Screen.ABOUT -> AboutScreen()
+                        Screen.NOTIFICATIONS -> NotificationsScreen(vm)
+                        Screen.BIBLE -> BibleScreen(vm)
+                        Screen.HYMNS -> HymnalScreen(vm)
+                        Screen.EQUALIZER -> EqualizerScreen(vm)
                     }
                 }
             }
@@ -347,11 +371,13 @@ private fun DrawerItem(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     selected: Boolean,
+    badge: Int = 0,
     onClick: () -> Unit
 ) {
     NavigationDrawerItem(
         label = { Text(label) },
         icon = { JimIcon(icon, null) },
+        badge = if (badge > 0) ({ androidx.compose.material3.Badge { Text(badge.toString()) } }) else null,
         selected = selected,
         onClick = onClick,
         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
@@ -725,6 +751,38 @@ fun MiniPlayer(vm: AppViewModel, track: Track, onOpen: () -> Unit) {
     }
 }
 
+/** Mini-lecteur rehefa tsy mbola misy hira mandeha: manolotra ny hira farany henoina (na mankany amin'ny Bibliotheka). */
+@Composable
+fun IdleMiniPlayer(vm: AppViewModel, onOpenLibrary: () -> Unit) {
+    val last = vm.tracks.firstOrNull { it.id == vm.lastId }
+    val miniShape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    val act = { if (last != null) vm.resumeLast() else onOpenLibrary() }
+    Surface(
+        tonalElevation = 6.dp,
+        shadowElevation = 12.dp,
+        shape = miniShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.5.dp, LocalSkin.current.borderBrush(), miniShape)
+            .clickable(onClick = act)
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            JimIcon(Icons.Default.MusicNote, null, tint = LocalSkin.current.icon)
+            Text(
+                last?.title ?: tr("Fidio ny hira henoina", "Choisir un morceau", "Choose a track"),
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            IconButton(onClick = act) { JimIcon(Icons.Default.PlayArrow, T.play) }
+        }
+    }
+}
+
 /** Nom du créateur: tsy adika amin'ny langue rehetra. */
 private const val CREATOR_NAME = "RAZANADRAIBE Solonirina Jimmy"
 
@@ -739,38 +797,59 @@ private fun appVersion(ctx: Context): String = try {
 @Composable
 fun AboutScreen() {
     val version = appVersion(LocalContext.current)
+    var showPrivacy by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = 560.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            JimLogo(104.dp)
+            JimLogo(112.dp)
             Text(
                 "Jim Praise Instru",
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
             Text(
                 "${T.aboutVersion} $version",
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text(T.aboutDescription, textAlign = TextAlign.Center)
+            Text(
+                T.aboutDescription,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
             JimCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        T.aboutCreator,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(CREATOR_NAME, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Column(
+                    Modifier.fillMaxWidth().padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(T.aboutCreator, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(CREATOR_NAME, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(10.dp))
+                    Text(T.aboutAdmin, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(CREATOR_NAME, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 }
             }
+            JimCard(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { showPrivacy = true }.padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(T.aboutPrivacy, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    JimIcon(Icons.Default.ChevronRight, null)
+                }
+            }
+            SupportCard(Modifier.fillMaxWidth())
+            Spacer(Modifier.height(4.dp))
             Text(
                 "Copyright © 2026 $CREATOR_NAME",
                 style = MaterialTheme.typography.bodySmall,
@@ -782,16 +861,14 @@ fun AboutScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(T.aboutFeaturesTitle, fontWeight = FontWeight.SemiBold)
-                Text(T.aboutF1)
-                Text(T.aboutF2)
-                Text(T.aboutF3)
-                Text(T.aboutF4)
-                Text(T.aboutF5)
-                Text(T.aboutF6)
-            }
         }
+    }
+    if (showPrivacy) {
+        JimAlertDialog(
+            onDismissRequest = { showPrivacy = false },
+            title = { Text(T.aboutPrivacy) },
+            text = { Text(T.aboutPrivacyText) },
+            confirmButton = { TextButton(onClick = { showPrivacy = false }) { Text(T.aboutClose) } }
+        )
     }
 }
