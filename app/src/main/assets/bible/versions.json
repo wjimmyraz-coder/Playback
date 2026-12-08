@@ -1,0 +1,38 @@
+[
+ {
+  "code": "mg1865",
+  "name": "Baiboly Malagasy 1865",
+  "short": "MG65",
+  "lang": "mg"
+ },
+ {
+  "code": "diem",
+  "name": "Baiboly Malagasy DIEM",
+  "short": "DIEM",
+  "lang": "mg"
+ },
+ {
+  "code": "ls",
+  "name": "Louis Segond",
+  "short": "LSG",
+  "lang": "fr"
+ },
+ {
+  "code": "bdm",
+  "name": "Bible de David Martin 1744",
+  "short": "BDM",
+  "lang": "fr"
+ },
+ {
+  "code": "kjv",
+  "name": "King James Version",
+  "short": "KJV",
+  "lang": "en"
+ },
+ {
+  "code": "web",
+  "name": "World English Bible",
+  "short": "WEB",
+  "lang": "en"
+ }
+]
