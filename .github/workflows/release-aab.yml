@@ -37,7 +37,7 @@ jobs:
         run: |
           keytool -list -keystore "$RUNNER_TEMP/jim-release.keystore" \
             -storepass "$JIM_KEYSTORE_PASSWORD" -alias "$JIM_KEY_ALIAS" \
-            | grep -E "Alias name|SHA-1|Entry type|SHA256"
+            | cat
 
       - name: Build signed release
         env:
