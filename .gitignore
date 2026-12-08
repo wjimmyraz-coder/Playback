@@ -8,3 +8,7 @@
 /captures/
 .externalNativeBuild/
 .cxx/
+# Admin FCM: tsy tokony ho ao anaty repo mihitsy
+service-account*.json
+*-firebase-adminsdk-*.json
+.jim_admin/

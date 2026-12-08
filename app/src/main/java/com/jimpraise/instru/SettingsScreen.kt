@@ -69,7 +69,7 @@ private fun SettingRow(
 }
 
 @Composable
-fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean, onOpenAbout: () -> Unit = {}) {
+fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean, onOpenAbout: () -> Unit = {}, onOpenEq: () -> Unit = {}) {
     var showChangePin by remember { mutableStateOf(false) }
     var showDelay by remember { mutableStateOf(false) }
     var showTheme by remember { mutableStateOf(false) }
@@ -158,9 +158,20 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean, onOpenAbout: ()
         )
 
         HorizontalDivider(Modifier.padding(top = 8.dp))
+        SectionTitle(tr("Feo", "Audio", "Audio"))
+        SettingRow(
+            tr("Égaliseur audio", "Égaliseur audio", "Audio equalizer"),
+            tr("Bass, Medium, Treble, 10 bandes, presets", "Bass, Medium, Treble, 10 bandes, presets", "Bass, Medium, Treble, 10 bands, presets"),
+            onClick = onOpenEq
+        )
+
+        HorizontalDivider(Modifier.padding(top = 8.dp))
         SectionTitle(T.secStorage)
         SettingRow(T.storedAudio, T.storedSub(vm.tracks.size, "%.1f".format(bytes / 1048576.0)))
         SettingRow(T.wipeTitle, T.wipeSub, onClick = { showWipe = true })
+
+        HorizontalDivider(Modifier.padding(top = 8.dp))
+        SupportSettingsBlock()
 
         HorizontalDivider(Modifier.padding(top = 8.dp))
         SectionTitle(T.about)

@@ -94,6 +94,20 @@ class Prefs(context: Context) {
         get() = sp.getLong("last_pos", 0L)
         set(v) { sp.edit().putLong("last_pos", v).apply() }
 
+    /** Transposition (demi-tons, -12..+12) voafidy isaky ny hira. 0 = original (tsy tehirizina). */
+    fun getSemis(id: String): Int = sp.getInt("semi_$id", 0).coerceIn(-12, 12)
+
+    fun setSemis(id: String, v: Int) {
+        val e = sp.edit()
+        if (v == 0) e.remove("semi_$id") else e.putInt("semi_$id", v.coerceIn(-12, 12))
+        e.apply()
+    }
+
+    /** Nanaiky handray notifications (FCM) ve ny mpampiasa? Default: tsia, mila fanekena. */
+    var notifEnabled: Boolean
+        get() = sp.getBoolean("notif_on", false)
+        set(v) { sp.edit().putBoolean("notif_on", v).apply() }
+
     var blockScreenshots: Boolean
         get() = sp.getBoolean("secure", true)
         set(v) { sp.edit().putBoolean("secure", v).apply() }
@@ -113,4 +127,94 @@ class Prefs(context: Context) {
             listOf("c_bg", "c_btn", "c_border", "c_icon", "c_text").forEachIndexed { i, k -> e.putInt(k, v[i]) }
             e.apply()
         }
+
+    /** Baiboly: fiteny voafidy ("" = araka ny fiteny ao amin'ny app). */
+    var bibleLang: String
+        get() = sp.getString("bible_lang", "") ?: ""
+        set(v) { sp.edit().putString("bible_lang", v).apply() }
+
+    /** Boky (1..66) sy toko farany novakiana. */
+    /** Code an'ny version Baiboly voafidy ("" = mbola tsy voafidy; jereo BibleScreen). */
+    var bibleVersion: String
+        get() = sp.getString("bible_version", "") ?: ""
+        set(v) { sp.edit().putString("bible_version", v).apply() }
+
+    fun bibleVersionFor(lang: String): String = sp.getString("bible_version_$lang", "") ?: ""
+    fun setBibleVersionFor(lang: String, code: String) { sp.edit().putString("bible_version_$lang", code).apply() }
+
+    var hymnLang: String
+        get() = sp.getString("hymn_lang", "") ?: ""
+        set(v) { sp.edit().putString("hymn_lang", v).apply() }
+
+    var bibleBook: Int
+        get() = sp.getInt("bible_book", 1).coerceIn(1, 66)
+        set(v) { sp.edit().putInt("bible_book", v).apply() }
+
+    var bibleChapter: Int
+        get() = sp.getInt("bible_chapter", 1).coerceAtLeast(1)
+        set(v) { sp.edit().putInt("bible_chapter", v).apply() }
+
+    var bibleTextScale: Float
+        get() = sp.getFloat("bible_scale", 1f).coerceIn(0.8f, 1.8f)
+        set(v) { sp.edit().putFloat("bible_scale", v.coerceIn(0.8f, 1.8f)).apply() }
+
+    /** Andininy tiana: "boky:toko:andininy". */
+    var bibleMarks: Set<String>
+        get() = (sp.getString("bible_marks", "") ?: "").split('|').filter { it.isNotEmpty() }.toSet()
+        set(v) { sp.edit().putString("bible_marks", v.joinToString("|")).apply() }
+
+    // ---- Égaliseur ----
+    var eqEnabled: Boolean
+        get() = sp.getBoolean("eq_on", false)
+        set(v) { sp.edit().putBoolean("eq_on", v).apply() }
+    var eqPreset: String
+        get() = sp.getString("eq_preset", "Normal") ?: "Normal"
+        set(v) { sp.edit().putString("eq_preset", v).apply() }
+    var eqBands: List<Int>
+        get() = (sp.getString("eq_bands", "") ?: "").split(',').mapNotNull { it.toIntOrNull() }
+            .let { if (it.size == 10) it else List(10) { 0 } }
+        set(v) { sp.edit().putString("eq_bands", v.joinToString(",")).apply() }
+    var eqTone: List<Int>
+        get() = (sp.getString("eq_tone", "") ?: "").split(',').mapNotNull { it.toIntOrNull() }
+            .let { if (it.size == 3) it else listOf(0, 0, 0) }
+        set(v) { sp.edit().putString("eq_tone", v.joinToString(",")).apply() }
+    var eqBass: Int
+        get() = sp.getInt("eq_bass", 0).coerceIn(0, 1000)
+        set(v) { sp.edit().putInt("eq_bass", v.coerceIn(0, 1000)).apply() }
+
+    // ---- Baiboly: thème de lecture, loko, surlignage ----
+    /** 0 = Nuit (bleu nuit/doré, défaut), 1 = Clair, 2 = Sombre, 3 = Sépia. */
+    var bibleTheme: Int
+        get() = sp.getInt("bible_theme", 0).coerceIn(0, 3)
+        set(v) { sp.edit().putInt("bible_theme", v.coerceIn(0, 3)).apply() }
+    /** Loko soratra / fond manokana (ARGB); 0 = araka ny thème. */
+    var bibleFg: Int
+        get() = sp.getInt("bible_fg", 0)
+        set(v) { sp.edit().putInt("bible_fg", v).apply() }
+    var bibleBg: Int
+        get() = sp.getInt("bible_bg", 0)
+        set(v) { sp.edit().putInt("bible_bg", v).apply() }
+    /** Surlignage: "boky:toko:andininy=loko" misaraka amin'ny '|'. */
+    var bibleHighlights: Map<String, Int>
+        get() = (sp.getString("bible_hl", "") ?: "").split('|').mapNotNull {
+            val p = it.split('='); if (p.size == 2) p[1].toIntOrNull()?.let { c -> p[0] to c } else null
+        }.toMap()
+        set(v) { sp.edit().putString("bible_hl", v.entries.joinToString("|") { "${it.key}=${it.value}" }).apply() }
+
+    var hymnTextScale: Float
+        get() = sp.getFloat("hymn_scale", 1f).coerceIn(0.8f, 1.8f)
+        set(v) { sp.edit().putFloat("hymn_scale", v.coerceIn(0.8f, 1.8f)).apply() }
+
+    // ---- Fihirana: thème de lecture sy loko (tsy miankina amin'ny Baiboly sy Audio) ----
+    /** 0 = Nuit (défaut), 1 = Clair, 2 = Sombre, 3 = Sépia. */
+    var hymnTheme: Int
+        get() = sp.getInt("hymn_theme", 0).coerceIn(0, 3)
+        set(v) { sp.edit().putInt("hymn_theme", v.coerceIn(0, 3)).apply() }
+    /** Loko soratra / fond manokana (ARGB); 0 = araka ny thème. */
+    var hymnFg: Int
+        get() = sp.getInt("hymn_fg", 0)
+        set(v) { sp.edit().putInt("hymn_fg", v).apply() }
+    var hymnBg: Int
+        get() = sp.getInt("hymn_bg", 0)
+        set(v) { sp.edit().putInt("hymn_bg", v).apply() }
 }

@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.LibraryBooks
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
@@ -72,7 +74,9 @@ fun HomeScreen(
     vm: AppViewModel,
     onOpenCategory: (Int) -> Unit,
     onOpenFavorites: () -> Unit,
-    onOpenSetlists: () -> Unit
+    onOpenSetlists: () -> Unit,
+    onOpenBible: () -> Unit = {},
+    onOpenHymns: () -> Unit = {}
 ) {
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     val last = vm.tracks.firstOrNull { it.id == vm.lastId }
@@ -89,6 +93,8 @@ fun HomeScreen(
             T.playbacks(vm.tracks.count { it.category == Cat.CONCERT }),
             Icons.Default.Mic
         ) { onOpenCategory(Cat.CONCERT) },
+        HomeTile(T.navBible, T.tileBibleSub, Icons.Default.MenuBook, onOpenBible),
+        HomeTile(T.navHymns, T.tileHymnsSub, Icons.Default.LibraryBooks, onOpenHymns),
         HomeTile(
             T.navFavorites,
             T.playbacks(vm.tracks.count { it.favorite }),
@@ -224,7 +230,13 @@ fun HomeScreen(
                     recent.forEach { t -> RecentRow(vm, t) }
                 }
             }
+
+            // Espace ambany mba tsy hasarotsaka ny bokotra WhatsApp ny votoatiny farany
+            Spacer(Modifier.height(72.dp))
         }
+
+        // ---- Logo WhatsApp boribory (56 dp), eo ambany ankavanana ambonin'ny barre de navigation ----
+        WhatsAppFab(Modifier.align(Alignment.BottomEnd).padding(16.dp))
     }
 }
 
@@ -317,7 +329,7 @@ fun PlayerEmptyScreen() {
 private class NavEntry(val screen: Screen, val icon: ImageVector, val label: String)
 
 /**
- * Barre fixe ambany: Accueil · Bibliothèque · Lecteur · Favoris · Réglages.
+ * Barre fixe ambany: Accueil · Bibliothèque · Lecteur · Baiboly · Fihirana · Réglages.
  * Ny rubrique voafantina dia asongadina amin'ny effet lumineux (loko avy amin'ny thème ankehitriny).
  * [attachedToMini] = true raha misy mini-lecteur eo ambony (tsy misy fehy boribory eo ambony).
  */
@@ -328,7 +340,8 @@ fun JimBottomBar(selected: Screen, attachedToMini: Boolean, onSelect: (Screen) -
         NavEntry(Screen.HOME, Icons.Default.Home, T.navHome),
         NavEntry(Screen.LIBRARY, Icons.Default.LibraryMusic, T.navLibrary),
         NavEntry(Screen.PLAYER, Icons.Default.GraphicEq, T.navPlayer),
-        NavEntry(Screen.FAVORITES, Icons.Default.Favorite, T.navFavorites),
+        NavEntry(Screen.BIBLE, Icons.Default.MenuBook, T.navBible),
+        NavEntry(Screen.HYMNS, Icons.Default.LibraryBooks, T.navHymnsShort),
         NavEntry(Screen.SETTINGS, Icons.Default.Settings, T.navSettings)
     )
     val shape = if (attachedToMini) RectangleShape else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)

@@ -61,6 +61,14 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
+        // Égaliseur: mifatotra amin'ny audioSessionId an'ny player (miova ihany koa rehefa miova ny session)
+        JimEq.attach(this, player.audioSessionId)
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                JimEq.attach(this@PlaybackService, audioSessionId)
+            }
+        })
+
         val openApp = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java),
@@ -77,6 +85,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        JimEq.release()
         session?.run {
             player.release()
             release()

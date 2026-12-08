@@ -26,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -34,6 +35,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     private val prefs = Prefs(app)
     private val lib = Library(app)
     private val setlistStore = SetlistStore(app)
+    private val noticeStore = NoticeStore(app)
 
     // ---- Fiarovana ----
     var hasPin by mutableStateOf(prefs.hasPin())
@@ -49,6 +51,11 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     private var backgroundedAt = 0L
     private var failed = 0
     private var lockoutUntil = 0L
+
+    // ---- Notifications (FCM) ----
+    var notifEnabled by mutableStateOf(prefs.notifEnabled)
+    var notices by mutableStateOf<List<Notice>>(emptyList())
+    val unreadCount: Int get() = notices.count { !it.read }
 
     // ---- Bibliotheka ----
     var tracks by mutableStateOf<List<Track>>(emptyList())
@@ -122,6 +129,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             positionMs = 0L
             // mitohy ho azy ny manaraka: tsy mamoaka onIsPlayingChanged, ka voasoratra eto ny "dernière écoute"
             if (controller?.isPlaying == true) currentId?.let { recordListen(it) }
+            applySavedTransposition()
             tracks.firstOrNull { it.id == currentId }?.let {
                 if (!it.analyzed || !lib.hasPeaks(it)) enqueueAnalysis(listOf(it.id), front = true)
                 if (it.category != queueCat) {
@@ -149,6 +157,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         I18n.lang = Lang.from(prefs.language)
         tracks = lib.load()
         setlists = setlistStore.load()
+        refreshNotices()
+        if (notifEnabled) syncTopic(true)
         connect()
         // analyse ny playback rehetra efa misy (40 taloha) izay tsy mbola nohadihadiana
         viewModelScope.launch {
@@ -180,6 +190,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 shuffle = c.shuffleModeEnabled
                 speed = c.playbackParameters.speed
                 semitones = (12.0 * ln(c.playbackParameters.pitch.toDouble()) / ln(2.0)).roundToInt()
+                applySavedTransposition()
                 applyVolume()
                 pushAutoPlay()
             } catch (e: Exception) {
@@ -418,9 +429,61 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun storageBytes(): Long = lib.totalSize()
 
+    // ================= Notifications =================
+
+    fun refreshNotices() {
+        notices = noticeStore.load()
+    }
+
+    private fun syncTopic(on: Boolean) {
+        try {
+            val fm = FirebaseMessaging.getInstance()
+            if (on) fm.subscribeToTopic(NoticeStore.TOPIC) else fm.unsubscribeFromTopic(NoticeStore.TOPIC)
+        } catch (e: Exception) {
+            // Firebase tsy voaomana (google-services.json tsy ao): tsy manapoaka ny app
+        }
+    }
+
+    fun changeNotifEnabled(on: Boolean) {
+        notifEnabled = on
+        prefs.notifEnabled = on
+        syncTopic(on)
+    }
+
+    fun markNoticeRead(id: String) {
+        val list = noticeStore.load().map { if (it.id == id) it.copy(read = true) else it }
+        noticeStore.save(list)
+        notices = list
+    }
+
+    fun markAllNoticesRead() {
+        val list = noticeStore.load().map { it.copy(read = true) }
+        noticeStore.save(list)
+        notices = list
+    }
+
+    fun clearNotices() {
+        noticeStore.save(emptyList())
+        notices = emptyList()
+    }
+
     // ================= Player =================
 
     private fun pitchFor(semi: Int): Float = 2.0.pow(semi / 12.0).toFloat()
+
+    /**
+     * Ampiharo ny transposition voatahiry ho an'ny hira ankehitriny (0 raha tsy mbola nisy).
+     * Ny vitesse ankehitriny ihany no tazomina; ny pitch ihany no miova (tsy miova ny BPM).
+     */
+    private fun applySavedTransposition() {
+        val c = controller ?: return
+        val id = currentId ?: return
+        val saved = prefs.getSemis(id)
+        if (saved != semitones || pitchFor(saved) != c.playbackParameters.pitch) {
+            semitones = saved
+            c.setPlaybackParameters(PlaybackParameters(c.playbackParameters.speed, pitchFor(saved)))
+        }
+    }
 
     private fun loadQueue(list: List<Track>, index: Int, startMs: Long = 0L): Boolean {
         val c = controller ?: run {
@@ -774,6 +837,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun changeSemitones(n: Int) {
         val v = n.coerceIn(-12, 12)
         semitones = v
+        // tehirizina ho an'ny hira ankehitriny fotsiny (tsy mikasika ny fichier audio)
+        currentId?.let { prefs.setSemis(it, v) }
         controller?.setPlaybackParameters(PlaybackParameters(speed, pitchFor(v)))
     }
 
