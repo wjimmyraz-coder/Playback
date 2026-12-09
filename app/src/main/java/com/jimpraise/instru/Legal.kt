@@ -225,21 +225,21 @@ An'ny tompony avy ny zo rehetra.
 
 Mbola andrasana ny fanamarinana fanampiny momba ny streaming mivantana sy ny fampidinana hampiasaina tsy misy aterineto.
 
+Loharano ny streaming: wordfree.net (Frantsay: Louis Segond; Anglisy: King James Version).
+
 Audio Baiboly Malagasy sy Baiboly DIEM
 
-Mbola eo am-pangatahana ny fahazoan-dalana avy amin'ny tompony.
+Mbola eo am-pangatahana ny fahazoan-dalana avy amin'ny tompony (miandry valiny ny Société Biblique Malgache sy Bible Brain).
+
+Loharano ny streaming: nybaiboly.net (Malagasy).
 
 Lahatsoratra Baiboly:
 • Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version: rakitra ho an'ny daholobe (domaine public).
 • World English Bible: domaine public.
 
-Audio Baiboly (Malagasy, Frantsay, Anglisy):
-• Loharano ny streaming: nybaiboly.net (Malagasy), wordfree.net (Frantsay: Louis Segond; Anglisy: King James Version).
-• Fangatahana autorisation: Société Biblique Malgache sy Bible Brain.
-• Ny audio sy ny lahatsoratra Baiboly dia an'ny tompony avy ary tsy an'i $CREATOR. Ny application ihany no an'i $CREATOR.
-• Autorisation des ayants droit en cours de demande: mbola miandry valiny ny Société Biblique Malgache sy Bible Brain.
-• Ny audio rehetra: mbola hamarinina ny tompon'ny zo sy ny licence (tsy voamarina ny fahazoan-dalana hampiasa azy ireo).
-• Tsy nahazo autorisation voamarina ireo audio ireo mandra-pahazoana valiny.
+Ny audio sy ny lahatsoratra Baiboly dia an'ny tompony avy ary tsy an'i $CREATOR. Ny application ihany no an'i $CREATOR.
+
+Ny autorisation mbola miandry dia tsy raisina ho azo mandra-pahazoana fanamafisana.
 
 Ny anaran'ny marika sy ny logo hafa (ohatra WhatsApp) dia an'ny tompony avy.
         """.trimIndent(),
@@ -264,21 +264,21 @@ Tous les droits appartiennent à leurs ayants droit respectifs.
 
 Une confirmation complémentaire concernant le streaming direct et le téléchargement hors connexion est en attente.
 
+Source du streaming : wordfree.net (français : Louis Segond ; anglais : King James Version).
+
 Audio biblique malgache et Bible DIEM
 
-Autorisation des ayants droit en cours de demande.
+Autorisation des ayants droit en cours de demande (réponses de la Société Biblique Malgache et de Bible Brain en attente).
+
+Source du streaming : nybaiboly.net (malgache).
 
 Textes bibliques :
 • Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version : domaine public.
 • World English Bible : domaine public.
 
-Audio de la Bible (malgache, français, anglais) :
-• Sources du streaming : nybaiboly.net (malgache), wordfree.net (français : Louis Segond ; anglais : King James Version).
-• Demandes d'autorisation : Société Biblique Malgache et Bible Brain.
-• Les audios et textes bibliques appartiennent à leurs ayants droit respectifs et non à $CREATOR. Seule l'application appartient à $CREATOR.
-• Autorisation des ayants droit en cours de demande : réponses de la Société Biblique Malgache et de Bible Brain en attente.
-• Tous les audios : titulaires des droits et licences en cours de vérification (droit d'utilisation non confirmé).
-• Aucune autorisation n'est considérée comme obtenue tant qu'elle n'a pas été confirmée.
+Les audios et textes bibliques appartiennent à leurs ayants droit respectifs et non à $CREATOR. Seule l'application appartient à $CREATOR.
+
+Aucune autorisation en attente n'est considérée comme obtenue tant qu'elle n'a pas été confirmée.
 
 Les autres marques et logos (par exemple WhatsApp) appartiennent à leurs propriétaires respectifs.
         """.trimIndent(),
@@ -303,21 +303,21 @@ All rights belong to their respective rights holders.
 
 Additional confirmation regarding direct streaming and offline download is pending.
 
+Streaming source: wordfree.net (French: Louis Segond; English: King James Version).
+
 Malagasy audio Bible and DIEM Bible
 
-Permission from the rights holders has been requested and is pending.
+Permission from the rights holders has been requested and is pending (awaiting replies from the Société Biblique Malgache and Bible Brain).
+
+Streaming source: nybaiboly.net (Malagasy).
 
 Bible texts:
 • Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version: public domain.
 • World English Bible: public domain.
 
-Bible audio (Malagasy, French, English):
-• Streaming sources: nybaiboly.net (Malagasy), wordfree.net (French: Louis Segond; English: King James Version).
-• Permission requests: Société Biblique Malgache and Bible Brain.
-• Bible audio and texts belong to their respective rights holders, not to $CREATOR. Only the app belongs to $CREATOR.
-• Rights holders' permission requested and pending: awaiting replies from the Société Biblique Malgache and Bible Brain.
-• All audio: rights holders and licenses being verified (right to use not confirmed).
-• No permission is considered granted until it has been confirmed.
+Bible audio and texts belong to their respective rights holders, not to $CREATOR. Only the app belongs to $CREATOR.
+
+No pending permission is considered granted until it has been confirmed.
 
 Other trademarks and logos (for example WhatsApp) belong to their respective owners.
         """.trimIndent()
