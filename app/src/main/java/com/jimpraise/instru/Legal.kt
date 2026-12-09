@@ -207,117 +207,72 @@ Copyright © 2026 $CREATOR. All rights reserved.
         """
 Ny kaody sy ny endrika $APP dia zon'i $CREATOR (© 2026).
 
-Fitaovana open source ampiasaina (licence Apache 2.0):
+Baiboly
+• Lahatsoratra: Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version ary World English Bible (rakitra ho an'ny daholobe, domaine public).
+• Audio Frantsay sy Anglisy (Louis Segond, King James Version): loharano WordProject, https://www.wordproject.org/ ; streaming: wordfree.net.
+• Audio Malagasy: loharano nybaiboly.net.
+Ny audio dia an'ny tompony avy ary ampiasaina araka ny fepetra fampiasan'ny loharano tsirairay.
+
+Fihirana FFPM
+• Aseho araka ny rakitra original ny laharana, lohateny, tononkira ary fiverenany.
+• Fihirana Fanampiny FF 17 (Ho avy ny maraina): loharano fihirana.org.
+• An'ny tompony avy ny zon'ny tononkira sy ny hira.
+
+Fitaovana open source (licence Apache 2.0)
 • AndroidX, Jetpack Compose, Material 3
 • AndroidX Media3 (ExoPlayer, MediaSession)
 • Google Guava
 • Firebase Cloud Messaging (fepetra Google/Firebase)
 
-Audio Baiboly – Frantsay sy Anglisy
+Ny audio, ny lahatsoratra Baiboly ary ny hira dia an'ny tompony avy, tsy an'i $CREATOR. Ny application ihany no an'i $CREATOR.
 
-Ny rakitsoratra audio ny Baiboly Louis Segond sy ny King James Version dia omen'i WordProject.
-
-Nahazo valiny tsara tamin'ny fangatahana fahazoan-dalana izahay tamin'ny mailaka tamin'ny 9 desambra 2026, raha toa ka arahina ny fepetra fampiasana an'i WordProject.
-
-Loharano ofisialy: https://www.wordproject.org/
-
-An'ny tompony avy ny zo rehetra.
-
-Mbola andrasana ny fanamarinana fanampiny momba ny streaming mivantana sy ny fampidinana hampiasaina tsy misy aterineto.
-
-Loharano ny streaming: wordfree.net (Frantsay: Louis Segond; Anglisy: King James Version).
-
-Audio Baiboly Malagasy sy Baiboly DIEM
-
-Mbola eo am-pangatahana ny fahazoan-dalana avy amin'ny tompony (miandry valiny ny Société Biblique Malgache sy Bible Brain).
-
-Loharano ny streaming: nybaiboly.net (Malagasy).
-
-Lahatsoratra Baiboly:
-• Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version: rakitra ho an'ny daholobe (domaine public).
-• World English Bible: domaine public.
-
-Ny audio sy ny lahatsoratra Baiboly dia an'ny tompony avy ary tsy an'i $CREATOR. Ny application ihany no an'i $CREATOR.
-
-Ny autorisation mbola miandry dia tsy raisina ho azo mandra-pahazoana fanamafisana.
-
-Ny anaran'ny marika sy ny logo hafa (ohatra WhatsApp) dia an'ny tompony avy.
+Ny marika sy logo hafa (ohatra WhatsApp) dia an'ny tompony avy.
         """.trimIndent(),
         """
 Le code et la conception de $APP appartiennent à $CREATOR (© 2026).
 
-Composants open source utilisés (licence Apache 2.0) :
+Bible
+• Textes : Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version et World English Bible (domaine public).
+• Audio français et anglais (Louis Segond, King James Version) : source WordProject, https://www.wordproject.org/ ; streaming : wordfree.net.
+• Audio malgache : source nybaiboly.net.
+Les enregistrements audio appartiennent à leurs ayants droit et sont utilisés selon les conditions de chaque source.
+
+Hymnes FFPM
+• Numéros, titres, paroles et refrains sont présentés conformément au fichier d'origine.
+• Hymne supplémentaire FF 17 (Ho avy ny maraina) : source fihirana.org.
+• Les droits sur les paroles et les chants appartiennent à leurs ayants droit respectifs.
+
+Composants open source (licence Apache 2.0)
 • AndroidX, Jetpack Compose, Material 3
 • AndroidX Media3 (ExoPlayer, MediaSession)
 • Google Guava
 • Firebase Cloud Messaging (conditions Google/Firebase)
 
-Audio bibliques – Français et Anglais
-
-Les enregistrements audio de la Bible Louis Segond et de la King James Version sont fournis par WordProject.
-
-Une réponse favorable à notre demande d'autorisation a été reçue par e-mail le 9 décembre 2026, sous réserve du respect des conditions d'utilisation de WordProject.
-
-Source officielle : https://www.wordproject.org/
-
-Tous les droits appartiennent à leurs ayants droit respectifs.
-
-Une confirmation complémentaire concernant le streaming direct et le téléchargement hors connexion est en attente.
-
-Source du streaming : wordfree.net (français : Louis Segond ; anglais : King James Version).
-
-Audio biblique malgache et Bible DIEM
-
-Autorisation des ayants droit en cours de demande (réponses de la Société Biblique Malgache et de Bible Brain en attente).
-
-Source du streaming : nybaiboly.net (malgache).
-
-Textes bibliques :
-• Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version : domaine public.
-• World English Bible : domaine public.
-
-Les audios et textes bibliques appartiennent à leurs ayants droit respectifs et non à $CREATOR. Seule l'application appartient à $CREATOR.
-
-Aucune autorisation en attente n'est considérée comme obtenue tant qu'elle n'a pas été confirmée.
+Les audios, textes bibliques et chants appartiennent à leurs ayants droit respectifs et non à $CREATOR. Seule l'application appartient à $CREATOR.
 
 Les autres marques et logos (par exemple WhatsApp) appartiennent à leurs propriétaires respectifs.
         """.trimIndent(),
         """
 The code and design of $APP belong to $CREATOR (© 2026).
 
-Open source components used (Apache 2.0 license):
+Bible
+• Texts: Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version and World English Bible (public domain).
+• French and English audio (Louis Segond, King James Version): source WordProject, https://www.wordproject.org/ ; streaming: wordfree.net.
+• Malagasy audio: source nybaiboly.net.
+Audio recordings belong to their rights holders and are used under the terms of each source.
+
+FFPM Hymns
+• Numbers, titles, lyrics and refrains are shown as in the original file.
+• Supplementary hymn FF 17 (Ho avy ny maraina): source fihirana.org.
+• Rights to the lyrics and hymns belong to their respective rights holders.
+
+Open source components (Apache 2.0 license)
 • AndroidX, Jetpack Compose, Material 3
 • AndroidX Media3 (ExoPlayer, MediaSession)
 • Google Guava
 • Firebase Cloud Messaging (Google/Firebase terms)
 
-Audio Bibles – French and English
-
-The audio recordings of the Louis Segond Bible and the King James Version are provided by WordProject.
-
-A favorable reply to our permission request was received by e-mail on December 9, 2026, subject to compliance with WordProject's terms of use.
-
-Official source: https://www.wordproject.org/
-
-All rights belong to their respective rights holders.
-
-Additional confirmation regarding direct streaming and offline download is pending.
-
-Streaming source: wordfree.net (French: Louis Segond; English: King James Version).
-
-Malagasy audio Bible and DIEM Bible
-
-Permission from the rights holders has been requested and is pending (awaiting replies from the Société Biblique Malgache and Bible Brain).
-
-Streaming source: nybaiboly.net (Malagasy).
-
-Bible texts:
-• Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version: public domain.
-• World English Bible: public domain.
-
-Bible audio and texts belong to their respective rights holders, not to $CREATOR. Only the app belongs to $CREATOR.
-
-No pending permission is considered granted until it has been confirmed.
+Audio, Bible texts and hymns belong to their respective rights holders, not to $CREATOR. Only the app belongs to $CREATOR.
 
 Other trademarks and logos (for example WhatsApp) belong to their respective owners.
         """.trimIndent()

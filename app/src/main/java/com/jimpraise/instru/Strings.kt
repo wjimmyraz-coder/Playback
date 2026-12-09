@@ -281,6 +281,7 @@ object T {
     // ---------- À propos ----------
     val aboutVersion get() = tr("Version", "Version", "Version")
     val aboutCreator get() = tr("Mpamorona sy mpanorina", "Créateur et fondateur", "Creator and founder")
+    val aboutCreatorAdmin get() = tr("Mpamorona sy mpitantana", "Créateur et administrateur", "Creator and administrator")
     val aboutDescription get() = tr(
         "Application mozika kristiana natokana ho an'ny fiderana sy ny fiankohofana amin'Andriamanitra.",
         "Application musicale chrétienne dédiée à la louange et à l'adoration de Dieu.",
