@@ -201,4 +201,40 @@ class Prefs(context: Context) {
             val p = it.split('='); if (p.size == 2) p[1].toIntOrNull()?.let { c -> p[0] to c } else null
         }.toMap()
         set(v) { sp.edit().putString("bible_hl", v.entries.joinToString("|") { "${it.key}=${it.value}" }).apply() }
+
+    // ---- Fihirana FFPM (fanalahidy "ffpm_*": tsy mikasika ny "hymn_*" taloha) ----
+    var ffpmBook: String
+        get() = sp.getString("ffpm_book", "ffpm") ?: "ffpm"
+        set(v) { sp.edit().putString("ffpm_book", v).apply() }
+
+    var ffpmTextScale: Float
+        get() = sp.getFloat("ffpm_scale", 1f).coerceIn(0.8f, 2.0f)
+        set(v) { sp.edit().putFloat("ffpm_scale", v.coerceIn(0.8f, 2.0f)).apply() }
+
+    var ffpmTheme: Int
+        get() = sp.getInt("ffpm_theme", 0).coerceIn(0, 3)
+        set(v) { sp.edit().putInt("ffpm_theme", v.coerceIn(0, 3)).apply() }
+
+    var ffpmFg: Int
+        get() = sp.getInt("ffpm_fg", 0)
+        set(v) { sp.edit().putInt("ffpm_fg", v).apply() }
+
+    var ffpmBg: Int
+        get() = sp.getInt("ffpm_bg", 0)
+        set(v) { sp.edit().putInt("ffpm_bg", v).apply() }
+
+    /** Hafainganam-pandehan'ny défilement automatique (pixels isan'ny segondra). */
+    var ffpmScrollSpeed: Float
+        get() = sp.getFloat("ffpm_speed", 40f).coerceIn(10f, 200f)
+        set(v) { sp.edit().putFloat("ffpm_speed", v.coerceIn(10f, 200f)).apply() }
+
+    /** Hira tiana: fanalahidy toa ny "ffpm_12" misaraka amin'ny '|'. */
+    var ffpmFavorites: Set<String>
+        get() = (sp.getString("ffpm_favs", "") ?: "").split('|').filter { it.isNotEmpty() }.toSet()
+        set(v) { sp.edit().putString("ffpm_favs", v.joinToString("|")).apply() }
+
+    /** Hira vakiana farany (fanalahidy) mba hanohizana. */
+    var ffpmLast: String
+        get() = sp.getString("ffpm_last", "") ?: ""
+        set(v) { sp.edit().putString("ffpm_last", v).apply() }
 }

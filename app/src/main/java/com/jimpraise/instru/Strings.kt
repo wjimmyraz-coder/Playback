@@ -391,6 +391,9 @@ object T {
 
     // ---------- Baiboly ----------
     val navBible get() = tr("Baiboly", "Bible", "Bible")
+    val navHymns get() = tr("Fihirana FFPM", "Hymnes FFPM", "FFPM Hymns")
+    val navHymnsShort get() = "FFPM"
+    fun tileHymnsSub(n: Int) = tr("$n hira · offline", "$n chants · hors ligne", "$n hymns · offline")
     val tileBibleSub get() = tr("Boky 66 · offline", "66 livres · hors ligne", "66 books · offline")
     val bibleOld get() = tr("Testamenta Taloha", "Ancien Testament", "Old Testament")
     val bibleNew get() = tr("Testamenta Vaovao", "Nouveau Testament", "New Testament")

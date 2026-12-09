@@ -21,6 +21,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GraphicEq
@@ -76,11 +81,15 @@ fun HomeScreen(
     onOpenFavorites: () -> Unit,
     onOpenSetlists: () -> Unit,
     onOpenBible: () -> Unit = {},
+    onOpenHymns: () -> Unit = {},
     onOpenDictaphone: () -> Unit = {}
 ) {
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     val last = vm.tracks.firstOrNull { it.id == vm.lastId }
     val recent = vm.recentIds.mapNotNull { id -> vm.tracks.firstOrNull { it.id == id } }.take(5)
+
+    val hctx = LocalContext.current
+    val hymnTotal by produceState(0) { value = withContext(Dispatchers.Default) { HymnRepo.count(hctx) } }
 
     val tiles = listOf(
         HomeTile(
@@ -94,6 +103,12 @@ fun HomeScreen(
             Icons.Default.Mic
         ) { onOpenCategory(Cat.CONCERT) },
         HomeTile(T.navBible, T.tileBibleSub, Icons.Default.MenuBook, onOpenBible),
+        HomeTile(
+            T.navHymns,
+            T.tileHymnsSub(hymnTotal),
+            Icons.Default.LibraryBooks,
+            onOpenHymns
+        ),
         HomeTile(Dicta.title, Dicta.tileSub, Icons.Default.Mic, onOpenDictaphone),
         HomeTile(
             T.navFavorites,
@@ -341,6 +356,7 @@ fun JimBottomBar(selected: Screen, attachedToMini: Boolean, onSelect: (Screen) -
         NavEntry(Screen.LIBRARY, Icons.Default.LibraryMusic, T.navLibrary),
         NavEntry(Screen.PLAYER, Icons.Default.GraphicEq, T.navPlayer),
         NavEntry(Screen.BIBLE, Icons.Default.MenuBook, T.navBible),
+        NavEntry(Screen.HYMNS, Icons.Default.LibraryBooks, T.navHymnsShort),
         NavEntry(Screen.DICTAPHONE, Icons.Default.Mic, Dicta.short),
         NavEntry(Screen.SETTINGS, Icons.Default.Settings, T.navSettings)
     )
