@@ -92,7 +92,7 @@ async function mainPage(env, s, flash = "", f = {}) {
 }
 const confirmPage = (s, m, nonce) => page("Fanamafisana", `<h2>Hamafiso ny fandefasana</h2><p>Ho alefa amin'ny <b>mpampiasa rehetra</b> nanaiky handray notification.</p><div class="card"><span class="tag">${E(TYPES[m.type])}</span><b style="display:block;margin-top:6px">${E(m.title)}</b><pre>${E(m.body)}</pre><div class="meta">${E(m.url)}</div></div><form method="post" action="/send"><input type="hidden" name="csrf" value="${E(s.csrf)}"><input type="hidden" name="nonce" value="${E(nonce)}"><button class="danger">Eny, alefaso</button></form><form method="post" action="/back"><input type="hidden" name="csrf" value="${E(s.csrf)}"><input type="hidden" name="nonce" value="${E(nonce)}"><button class="sec">Hamafa / hanitsy</button></form>`, s.csrf);
 
-const HDR = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Strict-Transport-Security": "max-age=31536000", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" };
+const HDR = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Strict-Transport-Security": "max-age=31536000", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" };
 const html = (b, code = 200, extra = {}) => new Response(b, { status: code, headers: { ...HDR, ...extra } });
 const cookie = (v, age) => `jimsid=${v}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
 
