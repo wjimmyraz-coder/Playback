@@ -1,8 +1,0 @@
-name = "jim-admin"
-main = "worker.js"
-compatibility_date = "2024-09-01"
-
-# Plan gratuit. Mamoròna KV: npx wrangler kv namespace create JIM_KV  -> apetraho ao ambany ny id
-[[kv_namespaces]]
-binding = "JIM_KV"
-id = "e10885fe180b49b3b804536d095417c0"
