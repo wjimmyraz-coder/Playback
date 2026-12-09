@@ -1,0 +1,23 @@
+name: Deploy Jim Admin
+
+on:
+push:
+branches:
+- build-audio
+paths:
+- 'tools/admin/worker/**'
+- '.github/workflows/deploy-admin.yml'
+
+jobs:
+deploy:
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+- uses: actions/setup-node@v4
+with:
+node-version: '22'
+- name: Deploy Cloudflare Worker
+working-directory: tools/admin/worker
+env:
+CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+run: npx --yes wrangler@4 deploy --keep-vars
