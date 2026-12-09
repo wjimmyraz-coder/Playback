@@ -245,13 +245,7 @@ fun HomeScreen(
                     recent.forEach { t -> RecentRow(vm, t) }
                 }
             }
-
-            // Espace ambany mba tsy hasarotsaka ny bokotra WhatsApp ny votoatiny farany
-            Spacer(Modifier.height(72.dp))
         }
-
-        // ---- Logo WhatsApp boribory (56 dp), eo ambany ankavanana ambonin'ny barre de navigation ----
-        WhatsAppFab(Modifier.align(Alignment.BottomEnd).padding(16.dp))
     }
 }
 

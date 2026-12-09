@@ -171,9 +171,6 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean, onOpenAbout: ()
         SettingRow(T.wipeTitle, T.wipeSub, onClick = { showWipe = true })
 
         HorizontalDivider(Modifier.padding(top = 8.dp))
-        SupportSettingsBlock()
-
-        HorizontalDivider(Modifier.padding(top = 8.dp))
         SectionTitle(T.about)
         SettingRow(T.about, "Jim Praise Instru", onClick = onOpenAbout)
     }

@@ -116,40 +116,6 @@ fun WhatsAppLogo(logoSize: Dp = 26.dp) {
     }
 }
 
-/** Bokotra 3D maitso: logo WhatsApp + « Contacter l'administrateur ». */
-@Composable
-fun WhatsAppButton(modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    JimButton(
-        onClick = { SupportInfo.open(ctx) },
-        modifier = modifier,
-        containerColor = SupportInfo.WHATSAPP_GREEN
-    ) {
-        WhatsAppLogo(26.dp)
-        Spacer(Modifier.width(10.dp))
-        Text(SupportInfo.button, fontWeight = FontWeight.Bold)
-    }
-}
-
-/**
- * Bokotra mitsingevana (Accueil): logo WhatsApp boribory maitso 56 dp, tsy misy soratra na numéro.
- * Rehefa tsindrina dia misokatra mivantana ny WhatsApp (+261342064636).
- */
-@Composable
-fun WhatsAppFab(modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    Box(
-        modifier
-            .size(56.dp)
-            .shadow(6.dp, CircleShape)
-            .clip(CircleShape)
-            .semantics { contentDescription = "WhatsApp" }
-            .clickable(role = Role.Button) { SupportInfo.open(ctx) }
-    ) {
-        WhatsAppLogo(56.dp)
-    }
-}
-
 /** Carte « Assistance & Contact » (À propos): logo WhatsApp boribory 56 dp eo afovoany + soratra kely eo ambany. */
 @Composable
 fun SupportCard(modifier: Modifier = Modifier) {
@@ -185,33 +151,5 @@ fun SupportCard(modifier: Modifier = Modifier) {
                 textAlign = TextAlign.Center
             )
         }
-    }
-}
-
-/** Fizarana « Assistance & Contact » ao amin'ny Réglages (mitovy endrika amin'ny sections hafa). */
-@Composable
-fun SupportSettingsBlock() {
-    Text(
-        SupportInfo.title,
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary
-    )
-    Column(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            SupportInfo.subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        WhatsAppButton(Modifier.fillMaxWidth())
-        Text(
-            "WhatsApp · ${SupportInfo.PHONE_DISPLAY}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.size(8.dp))
     }
 }
