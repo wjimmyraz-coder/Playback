@@ -147,10 +147,6 @@ class Prefs(context: Context) {
     fun bibleVersionFor(lang: String): String = sp.getString("bible_version_$lang", "") ?: ""
     fun setBibleVersionFor(lang: String, code: String) { sp.edit().putString("bible_version_$lang", code).apply() }
 
-    var hymnLang: String
-        get() = sp.getString("hymn_lang", "") ?: ""
-        set(v) { sp.edit().putString("hymn_lang", v).apply() }
-
     var bibleBook: Int
         get() = sp.getInt("bible_book", 1).coerceIn(1, 66)
         set(v) { sp.edit().putInt("bible_book", v).apply() }
@@ -205,21 +201,4 @@ class Prefs(context: Context) {
             val p = it.split('='); if (p.size == 2) p[1].toIntOrNull()?.let { c -> p[0] to c } else null
         }.toMap()
         set(v) { sp.edit().putString("bible_hl", v.entries.joinToString("|") { "${it.key}=${it.value}" }).apply() }
-
-    var hymnTextScale: Float
-        get() = sp.getFloat("hymn_scale", 1f).coerceIn(0.8f, 1.8f)
-        set(v) { sp.edit().putFloat("hymn_scale", v.coerceIn(0.8f, 1.8f)).apply() }
-
-    // ---- Fihirana: thème de lecture sy loko (tsy miankina amin'ny Baiboly sy Audio) ----
-    /** 0 = Nuit (défaut), 1 = Clair, 2 = Sombre, 3 = Sépia. */
-    var hymnTheme: Int
-        get() = sp.getInt("hymn_theme", 0).coerceIn(0, 3)
-        set(v) { sp.edit().putInt("hymn_theme", v.coerceIn(0, 3)).apply() }
-    /** Loko soratra / fond manokana (ARGB); 0 = araka ny thème. */
-    var hymnFg: Int
-        get() = sp.getInt("hymn_fg", 0)
-        set(v) { sp.edit().putInt("hymn_fg", v).apply() }
-    var hymnBg: Int
-        get() = sp.getInt("hymn_bg", 0)
-        set(v) { sp.edit().putInt("hymn_bg", v).apply() }
 }

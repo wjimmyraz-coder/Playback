@@ -76,7 +76,7 @@ fun HomeScreen(
     onOpenFavorites: () -> Unit,
     onOpenSetlists: () -> Unit,
     onOpenBible: () -> Unit = {},
-    onOpenHymns: () -> Unit = {}
+    onOpenDictaphone: () -> Unit = {}
 ) {
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     val last = vm.tracks.firstOrNull { it.id == vm.lastId }
@@ -94,7 +94,7 @@ fun HomeScreen(
             Icons.Default.Mic
         ) { onOpenCategory(Cat.CONCERT) },
         HomeTile(T.navBible, T.tileBibleSub, Icons.Default.MenuBook, onOpenBible),
-        HomeTile(T.navHymns, T.tileHymnsSub, Icons.Default.LibraryBooks, onOpenHymns),
+        HomeTile(Dicta.title, Dicta.tileSub, Icons.Default.Mic, onOpenDictaphone),
         HomeTile(
             T.navFavorites,
             T.playbacks(vm.tracks.count { it.favorite }),
@@ -329,7 +329,7 @@ fun PlayerEmptyScreen() {
 private class NavEntry(val screen: Screen, val icon: ImageVector, val label: String)
 
 /**
- * Barre fixe ambany: Accueil · Bibliothèque · Lecteur · Baiboly · Fihirana · Réglages.
+ * Barre fixe ambany: Accueil · Bibliothèque · Lecteur · Baiboly · Dictaphone · Réglages.
  * Ny rubrique voafantina dia asongadina amin'ny effet lumineux (loko avy amin'ny thème ankehitriny).
  * [attachedToMini] = true raha misy mini-lecteur eo ambony (tsy misy fehy boribory eo ambony).
  */
@@ -341,7 +341,7 @@ fun JimBottomBar(selected: Screen, attachedToMini: Boolean, onSelect: (Screen) -
         NavEntry(Screen.LIBRARY, Icons.Default.LibraryMusic, T.navLibrary),
         NavEntry(Screen.PLAYER, Icons.Default.GraphicEq, T.navPlayer),
         NavEntry(Screen.BIBLE, Icons.Default.MenuBook, T.navBible),
-        NavEntry(Screen.HYMNS, Icons.Default.LibraryBooks, T.navHymnsShort),
+        NavEntry(Screen.DICTAPHONE, Icons.Default.Mic, Dicta.short),
         NavEntry(Screen.SETTINGS, Icons.Default.Settings, T.navSettings)
     )
     val shape = if (attachedToMini) RectangleShape else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)

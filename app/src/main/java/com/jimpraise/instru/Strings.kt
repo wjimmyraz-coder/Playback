@@ -416,12 +416,9 @@ object T {
     val aboutAdmin get() = tr("Administrateur ofisialy", "Administrateur officiel", "Official administrator")
     val aboutApp get() = tr("Application", "Application", "Application")
 
-    // ---------- Baiboly / Fihirana ----------
+    // ---------- Baiboly ----------
     val navBible get() = tr("Baiboly", "Bible", "Bible")
-    val navHymns get() = tr("Fihirana FFPM", "Cantiques FFPM", "FFPM Hymns")
-    val navHymnsShort get() = tr("Fihirana", "Cantiques", "Hymns")
     val tileBibleSub get() = tr("Boky 66 · offline", "66 livres · hors ligne", "66 books · offline")
-    val tileHymnsSub get() = tr("Tononkira · offline", "Paroles · hors ligne", "Lyrics · offline")
     val bibleOld get() = tr("Testamenta Taloha", "Ancien Testament", "Old Testament")
     val bibleNew get() = tr("Testamenta Vaovao", "Nouveau Testament", "New Testament")
     val bibleSearchHint get() = tr(
@@ -448,30 +445,4 @@ object T {
     val bibleLoadError get() = tr("Tsy afaka namaky ity boky ity.", "Impossible de lire ce livre.", "Cannot read this book.")
     val textSmaller get() = tr("Hamaly ny soratra", "Réduire le texte", "Smaller text")
     val textBigger get() = tr("Hanatsara ny soratra", "Agrandir le texte", "Bigger text")
-    val hymnSearchHint get() = tr("Karohy laharana na lohateny", "Rechercher numéro ou titre", "Search number or title")
-    val hymnAll get() = tr("Rehetra", "Tous", "All")
-    val hymnFavs get() = tr("Tiana", "Favoris", "Favorites")
-    val hymnChorus get() = tr("Fiverenana", "Refrain", "Chorus")
-    val hymnWord get() = tr("Hira", "Cantique", "Hymn")
-    val hymnEmpty get() = tr("Tsy misy hira.", "Aucun cantique.", "No hymns.")
-    val hymnSampleNotice get() = tr(
-        "Santionany ihany ireto hira ireto. Miandry ny rakitra FFPM ofisialy sy ny alalana.",
-        "Ces cantiques ne sont que des exemples. En attente du fichier FFPM officiel et de l'autorisation.",
-        "These hymns are samples only. Waiting for the official FFPM file and permission."
-    )
-    val hymnDownload get() = tr("Alaivo (offline)", "Télécharger (hors ligne)", "Download (offline)")
-    val hymnDownloading get() = tr("Mandray...", "Téléchargement...", "Downloading...")
-    val hymnDownloadAll get() = tr("Alaivo daholo", "Tout télécharger", "Download all")
-    val hymnCancel get() = tr("Atsaharo", "Annuler", "Cancel")
-    val hymnPlay get() = tr("Henoy", "Écouter", "Play")
-    val hymnStop get() = tr("Ajanony", "Arrêter", "Stop")
-    val hymnDeleteAudio get() = tr("Fafao ny audio", "Supprimer l'audio", "Delete audio")
-    val hymnDownloadFail get() = tr("Tsy vita ny fakana. Hamarino ny internet.", "Échec du téléchargement. Vérifiez la connexion.", "Download failed. Check your connection.")
-    val hymnAudioError get() = tr("Tsy afaka namaky ny audio.", "Impossible de lire l'audio.", "Cannot play the audio.")
-    fun hymnAudioStatus(have: Int, total: Int) = tr("Audio: $have/$total voaray", "Audio : $have/$total téléchargés", "Audio: $have/$total downloaded")
-    fun hymnDownloadingN(i: Int, n: Int) = tr("Mandray $i/$n...", "Téléchargement $i/$n...", "Downloading $i/$n...")
-    fun hymnDownloadedN(ok: Int, n: Int) = tr("Voaray $ok/$n", "$ok/$n téléchargés", "$ok/$n downloaded")
-    val hymnImport get() = tr("Hampiditra rakitra FFPM (JSON)", "Importer un fichier FFPM (JSON)", "Import FFPM file (JSON)")
-    fun hymnImported(n: Int) = tr("Voampiditra ny hira $n", "$n cantiques importés", "$n hymns imported")
-    val hymnImportError get() = tr("Tsy mety ny rakitra.", "Fichier invalide.", "Invalid file.")
 }

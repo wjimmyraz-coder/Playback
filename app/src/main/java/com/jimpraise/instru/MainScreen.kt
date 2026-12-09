@@ -97,7 +97,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 enum class Screen {
-    HOME, LIBRARY, PLAYER, FAVORITES, SETTINGS, ABOUT, SETLISTS, NOTIFICATIONS, BIBLE, HYMNS, EQUALIZER;
+    HOME, LIBRARY, PLAYER, FAVORITES, SETTINGS, ABOUT, SETLISTS, NOTIFICATIONS, BIBLE, DICTAPHONE, EQUALIZER;
 
     /** Titre (miova araka ny langue). */
     val label: String
@@ -111,7 +111,7 @@ enum class Screen {
             SETLISTS -> T.setlists
             NOTIFICATIONS -> T.notifications
             BIBLE -> T.navBible
-            HYMNS -> T.navHymns
+            DICTAPHONE -> Dicta.title
             EQUALIZER -> tr("Égaliseur", "Égaliseur", "Equalizer")
         }
 
@@ -228,7 +228,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         DrawerItem(T.navFavorites, Icons.Default.Favorite, screen == Screen.FAVORITES) { go(Screen.FAVORITES) }
                         DrawerItem(T.setlists, Icons.Default.QueueMusic, screen == Screen.SETLISTS) { go(Screen.SETLISTS) }
                         DrawerItem(T.navBible, Icons.Default.MenuBook, screen == Screen.BIBLE) { go(Screen.BIBLE) }
-                        DrawerItem(T.navHymns, Icons.Default.LibraryBooks, screen == Screen.HYMNS) { go(Screen.HYMNS) }
+                        DrawerItem(Dicta.title, Icons.Default.Mic, screen == Screen.DICTAPHONE) { go(Screen.DICTAPHONE) }
                         DrawerItem(tr("Égaliseur", "Égaliseur", "Equalizer"), Icons.Default.GraphicEq, screen == Screen.EQUALIZER) { go(Screen.EQUALIZER) }
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
@@ -339,7 +339,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                             },
                             onOpenFavorites = { screen = Screen.FAVORITES },
                             onOpenBible = { screen = Screen.BIBLE },
-                            onOpenHymns = { screen = Screen.HYMNS },
+                            onOpenDictaphone = { screen = Screen.DICTAPHONE },
                             onOpenSetlists = {
                                 setlistId = null
                                 screen = Screen.SETLISTS
@@ -357,7 +357,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         Screen.ABOUT -> AboutScreen()
                         Screen.NOTIFICATIONS -> NotificationsScreen(vm)
                         Screen.BIBLE -> BibleScreen(vm)
-                        Screen.HYMNS -> HymnalScreen(vm)
+                        Screen.DICTAPHONE -> DictaphoneScreen(vm)
                         Screen.EQUALIZER -> EqualizerScreen(vm)
                     }
                 }

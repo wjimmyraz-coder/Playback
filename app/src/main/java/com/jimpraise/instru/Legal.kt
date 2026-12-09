@@ -27,7 +27,7 @@ $APP dia application ho an'ny mpihira sy mpitendry. Voarakitra ao amin'ny findai
 
 2. Angona tehirizina ao amin'ny findainao ihany
 • Ny playbacks (fichiers audio) nampidirinao.
-• Ny favoris, setlists, historique Baiboly sy Fihirana.
+• Ny favoris, setlists ary historique Baiboly.
 • Ny réglages (audio, thème, fond, langue).
 • Ny PIN (tehirizina amin'ny endrika hash miaraka amin'ny salt, tsy soratana mazava) sy ny paramètres fiarovana.
 • Ny enregistrements Dictaphone, raha ampiasainao.
@@ -54,7 +54,7 @@ $APP est une application destinée aux chanteurs et musiciens. L'essentiel des d
 
 2. Données conservées uniquement sur votre appareil
 • Les playbacks (fichiers audio) que vous importez.
-• Les favoris, setlists, historiques Bible et Hymnaire.
+• Les favoris, setlists et historiques Bible.
 • Les réglages (audio, thème, fond, langue).
 • Le code PIN (stocké sous forme de hash avec salt, jamais en clair) et les paramètres de sécurité.
 • Les enregistrements du Dictaphone, si vous l'utilisez.
@@ -81,7 +81,7 @@ $APP is an app for singers and musicians. Most data stays on your phone.
 
 2. Data stored only on your device
 • Playbacks (audio files) you import.
-• Favorites, setlists, Bible and Hymnal history.
+• Favorites, setlists and Bible history.
 • Settings (audio, theme, background, language).
 • Your PIN (stored as a salted hash, never in plain text) and security settings.
 • Dictaphone recordings, if you use it.
@@ -216,7 +216,15 @@ Fitaovana open source ampiasaina (licence Apache 2.0):
 Lahatsoratra Baiboly:
 • Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version: rakitra ho an'ny daholobe (domaine public).
 • World English Bible: domaine public.
-• Baiboly Malagasy DIEM sy ny audio Baiboly Malagasy: fahazoan-dalana avy amin'ny tompony; jereo ny loharano alohan'ny famoahana.
+• Baiboly Malagasy DIEM: tompon'ny zo sy licence mbola hamarinina.
+
+Audio Baiboly (Malagasy, Frantsay, Anglisy):
+• Loharano ny streaming: nybaiboly.net (Malagasy), wordfree.net (Frantsay: Louis Segond; Anglisy: King James Version).
+• Fangatahana autorisation: Société Biblique Malgache sy Bible Brain.
+• Ny audio sy ny lahatsoratra Baiboly dia an'ny tompony avy ary tsy an'i $CREATOR. Ny application ihany no an'i $CREATOR.
+• Autorisation des ayants droit en cours de demande: mbola miandry valiny ny Société Biblique Malgache sy Bible Brain.
+• Ny audio rehetra: mbola hamarinina ny tompon'ny zo sy ny licence (tsy voamarina ny fahazoan-dalana hampiasa azy ireo).
+• Tsy nahazo autorisation voamarina ireo audio ireo mandra-pahazoana valiny.
 
 Ny anaran'ny marika sy ny logo hafa (ohatra WhatsApp) dia an'ny tompony avy.
         """.trimIndent(),
@@ -232,7 +240,15 @@ Composants open source utilisés (licence Apache 2.0) :
 Textes bibliques :
 • Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version : domaine public.
 • World English Bible : domaine public.
-• Baiboly Malagasy DIEM et audio de la Bible en malgache : utilisés avec l'autorisation de leurs ayants droit ; vérifier les sources avant publication.
+• Baiboly Malagasy DIEM : titulaire des droits et licence en cours de vérification.
+
+Audio de la Bible (malgache, français, anglais) :
+• Sources du streaming : nybaiboly.net (malgache), wordfree.net (français : Louis Segond ; anglais : King James Version).
+• Demandes d'autorisation : Société Biblique Malgache et Bible Brain.
+• Les audios et textes bibliques appartiennent à leurs ayants droit respectifs et non à $CREATOR. Seule l'application appartient à $CREATOR.
+• Autorisation des ayants droit en cours de demande : réponses de la Société Biblique Malgache et de Bible Brain en attente.
+• Tous les audios : titulaires des droits et licences en cours de vérification (droit d'utilisation non confirmé).
+• Aucune autorisation n'est considérée comme obtenue tant qu'elle n'a pas été confirmée.
 
 Les autres marques et logos (par exemple WhatsApp) appartiennent à leurs propriétaires respectifs.
         """.trimIndent(),
@@ -248,7 +264,15 @@ Open source components used (Apache 2.0 license):
 Bible texts:
 • Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version: public domain.
 • World English Bible: public domain.
-• Baiboly Malagasy DIEM and Malagasy Bible audio: used with the rights holders' permission; verify sources before publishing.
+• Baiboly Malagasy DIEM: rights holder and license being verified.
+
+Bible audio (Malagasy, French, English):
+• Streaming sources: nybaiboly.net (Malagasy), wordfree.net (French: Louis Segond; English: King James Version).
+• Permission requests: Société Biblique Malgache and Bible Brain.
+• Bible audio and texts belong to their respective rights holders, not to $CREATOR. Only the app belongs to $CREATOR.
+• Rights holders' permission requested and pending: awaiting replies from the Société Biblique Malgache and Bible Brain.
+• All audio: rights holders and licenses being verified (right to use not confirmed).
+• No permission is considered granted until it has been confirmed.
 
 Other trademarks and logos (for example WhatsApp) belong to their respective owners.
         """.trimIndent()

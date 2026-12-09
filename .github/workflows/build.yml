@@ -50,6 +50,29 @@
             "name": "JimPraise-apk",
             "path": "app/build/outputs/apk/debug/app-debug.apk"
           }
+        },
+        {
+          "name": "Build release APK and AAB",
+          "env": {
+            "JIM_KEYSTORE_PASSWORD": "${{ secrets.JIM_KEYSTORE_PASSWORD }}",
+            "JIM_KEY_ALIAS": "${{ secrets.JIM_KEY_ALIAS }}",
+            "JIM_KEY_PASSWORD": "${{ secrets.JIM_KEY_PASSWORD }}"
+          },
+          "run": "gradle assembleRelease bundleRelease"
+        },
+        {
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "JimPraise-release-apk",
+            "path": "app/build/outputs/apk/release/*.apk"
+          }
+        },
+        {
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "JimPraise-release-aab",
+            "path": "app/build/outputs/bundle/release/*.aab"
+          }
         }
       ]
     }

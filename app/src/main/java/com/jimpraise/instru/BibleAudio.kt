@@ -213,9 +213,14 @@ class BibleAudioPlayer(
         c.clearMediaItems()
     }
 
+    /**
+     * Mampiala ny écran amin'ny service fotsiny. TSY manajanona ny audio: ny service (foreground + MediaSession)
+     * no tompon'ny lecture, ka mitohy ny audio rehefa miala amin'ny pejy Baiboly, rehefa maty ny écran na rehefa
+     * simbaina ny activity. Ny fijanonana dia amin'ny stop() (bouton écran na notification) ihany.
+     */
     fun release() {
         if (released) return
-        stop()
+        pending.clear()
         released = true
         val f = future
         controller?.removeListener(playerListener)
