@@ -1,7 +1,7 @@
 # Fihirana FFPM (v11 / 1.4.0) — fanaraha-maso alohan'ny fampiakarana
 
 Angona: `app/src/main/assets/hymns/{ffpm,fanampiny,antema}.json` = fichier vaovao tsy novana (cmp mitovy tanteraka).
-FFPM 814 · Fanampiny 54 · Antema 24 = 892 hira (tsy misy doublon; ff_17 tsy manana tononkira ao amin'ny fichier original).
+FFPM 814 · Fanampiny 54 · Antema 24 = 892 hira (tsy misy doublon). FF 17 "Ho avy ny maraina" nampiana (andininy 2 + fiverenany) avy amin'ny fihirana.org, ary nosoloina ny diso soratra telo (O, Nefa, tsara).
 Ny lohateny foana ao amin'ny FFPM dia tazonina foana; "Hira N" no soratra fampisehoana fotsiny.
 
 ## Fanamarinana

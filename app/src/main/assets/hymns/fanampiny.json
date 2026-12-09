@@ -364,7 +364,21 @@
 
         ],
         "hira": [
-
+            {
+                "andininy": 1,
+                "tononkira": "O ry Tompo be fitia\nHe isaoranay lanao\nFa manaiky hiara-dia\nAminay mpanomponao\n‘Zay miasa hanasoa\nOlo-maro mpiara-miaina\nManantena vokatsoa\nAmin’ny asa izay efaina",
+                "fiverenany": false
+            },
+            {
+                "andininy": 0,
+                "tononkira": "He! talenta samihafa\nNo nomenao hampiasaina\nRaha ireo no miara-miasa\nDia ho avy ny maraina\nKa ho maro sesehena\nNo hahazo tombontsoa\nHampandroso firenena\n‘Zay kinasanay ho to.",
+                "fiverenany": true
+            },
+            {
+                "andininy": 2,
+                "tononkira": "Taona maro izay ry Ray\nNo nodiavina hatrizao\nNiara-nilofosanay\nMba hanao ny asanao\nNefa tsapanay tokoa\nVitsy no mba vita tsara\nKa tafio ny herim-po\nHahavita izay anjara\nHe! talenta samihafa, sns…",
+                "fiverenany": false
+            }
         ]
     },
     "ff_18": {
