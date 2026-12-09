@@ -16,5 +16,5 @@ jobs:
  - uses: cloudflare/wrangler-action@v3
  with:
  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-  workingDirectory: tools/admin/worker
+ workingDirectory: tools/admin/worker
  command: deploy --keep-vars
