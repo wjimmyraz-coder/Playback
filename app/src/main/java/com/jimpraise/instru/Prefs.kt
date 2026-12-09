@@ -108,6 +108,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("notif_on", false)
         set(v) { sp.edit().putBoolean("notif_on", v).apply() }
 
+    /** Adiresy HTTPS an'ny Espace administrateur (tsy tsiambaratelo; ny fiarovana dia ao amin'ny serveur). */
+    var adminUrl: String
+        get() = sp.getString("admin_url", "") ?: ""
+        set(v) { sp.edit().putString("admin_url", v).apply() }
+
     /** Audio Baiboly: mitohy automatique amin'ny toko manaraka (default: eny, toy ny taloha). */
     var bibleAutoNext: Boolean
         get() = sp.getBoolean("bible_auto_next", true)

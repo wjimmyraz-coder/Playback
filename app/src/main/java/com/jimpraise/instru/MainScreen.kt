@@ -97,7 +97,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 enum class Screen {
-    HOME, LIBRARY, PLAYER, FAVORITES, SETTINGS, ABOUT, SETLISTS, NOTIFICATIONS, BIBLE, HYMNS, DICTAPHONE, EQUALIZER;
+    HOME, LIBRARY, PLAYER, FAVORITES, SETTINGS, ABOUT, SETLISTS, NOTIFICATIONS, BIBLE, HYMNS, DICTAPHONE, EQUALIZER, ADMIN;
 
     /** Titre (miova araka ny langue). */
     val label: String
@@ -114,13 +114,14 @@ enum class Screen {
             HYMNS -> T.navHymns
             DICTAPHONE -> Dicta.title
             EQUALIZER -> tr("Égaliseur", "Égaliseur", "Equalizer")
+            ADMIN -> tr("Espace administrateur", "Espace administrateur", "Admin area")
         }
 
     /** Onglet ambany asongadina rehefa eto ny pejy. */
     val navTab: Screen
         get() = when (this) {
             HOME, SETLISTS, FAVORITES -> HOME
-            ABOUT, SETTINGS, NOTIFICATIONS, EQUALIZER -> SETTINGS
+            ABOUT, SETTINGS, NOTIFICATIONS, EQUALIZER, ADMIN -> SETTINGS
             else -> this
         }
 }
@@ -192,7 +193,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
             when {
                 screen == Screen.LIBRARY && libCategory != null -> libCategory = null
                 screen == Screen.SETLISTS && setlistId != null -> setlistId = null
-                screen == Screen.ABOUT || screen == Screen.EQUALIZER -> screen = Screen.SETTINGS
+                screen == Screen.ABOUT || screen == Screen.EQUALIZER || screen == Screen.ADMIN -> screen = Screen.SETTINGS
                 else -> screen = Screen.HOME
             }
         }
@@ -289,7 +290,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         },
                         navigationIcon = {
                             if ((screen == Screen.LIBRARY && libCategory != null) ||
-                                screen == Screen.SETLISTS || screen == Screen.ABOUT || screen == Screen.NOTIFICATIONS || screen == Screen.EQUALIZER
+                                screen == Screen.SETLISTS || screen == Screen.ABOUT || screen == Screen.NOTIFICATIONS || screen == Screen.EQUALIZER || screen == Screen.ADMIN
                             ) {
                                 IconButton(onClick = { goBack() }) {
                                     JimIcon(Icons.Default.ArrowBack, T.back)
@@ -356,7 +357,8 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                             else TrackListScreen(vm, c, false, onOpenConcert = { showConcert = true }) { showPlayer = true }
                         }
                         Screen.FAVORITES -> TrackListScreen(vm, null, true) { showPlayer = true }
-                        Screen.SETTINGS -> SettingsScreen(vm, bioHardware, onOpenAbout = { screen = Screen.ABOUT }, onOpenEq = { screen = Screen.EQUALIZER })
+                        Screen.SETTINGS -> SettingsScreen(vm, bioHardware, onOpenAbout = { screen = Screen.ABOUT }, onOpenEq = { screen = Screen.EQUALIZER }, onOpenAdmin = { screen = Screen.ADMIN })
+                        Screen.ADMIN -> AdminScreen()
                         Screen.ABOUT -> AboutScreen()
                         Screen.NOTIFICATIONS -> NotificationsScreen(vm)
                         Screen.BIBLE -> BibleScreen(vm)

@@ -18,6 +18,7 @@ android {
         targetSdk = 34
         versionCode = 16
         versionName = "1.4.5"
+        if (project.hasProperty("testSuffix")) applicationIdSuffix = ".test"
     }
 
     signingConfigs {
