@@ -18,7 +18,7 @@ object Legal {
     val privacyTitle get() = tr("Politique de confidentialité", "Politique de confidentialité", "Privacy policy")
     val termsTitle get() = tr("Fepetra fampiasana", "Conditions d'utilisation", "Terms of use")
     val noticeTitle get() = tr("Mentions légales", "Mentions légales", "Legal notice")
-    val licensesTitle get() = tr("Licences sy zon'ny mpamorona", "Licences et droits d'auteur", "Licenses and copyright")
+    val licensesTitle get() = tr("Loharano sy licences", "Sources et licences", "Sources and licenses")
 
     val privacy get() = tr(
         """
@@ -205,76 +205,55 @@ Copyright © 2026 $CREATOR. All rights reserved.
 
     val licenses get() = tr(
         """
-Ny kaody sy ny endrika $APP dia zon'i $CREATOR (© 2026).
+Copyright © 2026 $CREATOR. Ny kaody sy ny endrika $APP dia an'i $CREATOR.
 
 Baiboly
-• Lahatsoratra: Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version ary World English Bible (rakitra ho an'ny daholobe, domaine public).
-• Audio Frantsay sy Anglisy (Louis Segond, King James Version): loharano WordProject, https://www.wordproject.org/ ; streaming: wordfree.net.
-• Audio Malagasy: loharano nybaiboly.net.
-Ny audio dia an'ny tompony avy ary ampiasaina araka ny fepetra fampiasan'ny loharano tsirairay.
+• Lahatsoratra: Baiboly Malagasy 1865, Louis Segond, David Martin 1744, King James Version, World English Bible (domaine public).
+• Audio Frantsay sy Anglisy: WordProject, https://www.wordproject.org/ ; streaming: wordfree.net
+• Audio Malagasy: nybaiboly.net
 
 Fihirana FFPM
-• Aseho araka ny rakitra original ny laharana, lohateny, tononkira ary fiverenany.
-• Fihirana Fanampiny FF 17 (Ho avy ny maraina): loharano fihirana.org.
-• An'ny tompony avy ny zon'ny tononkira sy ny hira.
+• Loharano: rakitra original FFPM.
+• FF 17 (Ho avy ny maraina): fihirana.org
 
-Fitaovana open source (licence Apache 2.0)
-• AndroidX, Jetpack Compose, Material 3
-• AndroidX Media3 (ExoPlayer, MediaSession)
-• Google Guava
-• Firebase Cloud Messaging (fepetra Google/Firebase)
+Open source (Apache 2.0)
+AndroidX, Jetpack Compose, Material 3, Media3 (ExoPlayer), Google Guava. Firebase Cloud Messaging: fepetra Google/Firebase.
 
-Ny audio, ny lahatsoratra Baiboly ary ny hira dia an'ny tompony avy, tsy an'i $CREATOR. Ny application ihany no an'i $CREATOR.
-
-Ny marika sy logo hafa (ohatra WhatsApp) dia an'ny tompony avy.
+Ny audio, lahatsoratra Baiboly ary hira dia an'ny tompony avy. Ny marika sy logo hafa (ohatra WhatsApp) dia an'ny tompony avy.
         """.trimIndent(),
         """
-Le code et la conception de $APP appartiennent à $CREATOR (© 2026).
+Copyright © 2026 $CREATOR. Le code et la conception de $APP appartiennent à $CREATOR.
 
 Bible
-• Textes : Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version et World English Bible (domaine public).
-• Audio français et anglais (Louis Segond, King James Version) : source WordProject, https://www.wordproject.org/ ; streaming : wordfree.net.
-• Audio malgache : source nybaiboly.net.
-Les enregistrements audio appartiennent à leurs ayants droit et sont utilisés selon les conditions de chaque source.
+• Textes : Baiboly Malagasy 1865, Louis Segond, David Martin 1744, King James Version, World English Bible (domaine public).
+• Audio français et anglais : WordProject, https://www.wordproject.org/ ; streaming : wordfree.net
+• Audio malgache : nybaiboly.net
 
 Hymnes FFPM
-• Numéros, titres, paroles et refrains sont présentés conformément au fichier d'origine.
-• Hymne supplémentaire FF 17 (Ho avy ny maraina) : source fihirana.org.
-• Les droits sur les paroles et les chants appartiennent à leurs ayants droit respectifs.
+• Source : fichier d'origine FFPM.
+• FF 17 (Ho avy ny maraina) : fihirana.org
 
-Composants open source (licence Apache 2.0)
-• AndroidX, Jetpack Compose, Material 3
-• AndroidX Media3 (ExoPlayer, MediaSession)
-• Google Guava
-• Firebase Cloud Messaging (conditions Google/Firebase)
+Open source (Apache 2.0)
+AndroidX, Jetpack Compose, Material 3, Media3 (ExoPlayer), Google Guava. Firebase Cloud Messaging : conditions Google/Firebase.
 
-Les audios, textes bibliques et chants appartiennent à leurs ayants droit respectifs et non à $CREATOR. Seule l'application appartient à $CREATOR.
-
-Les autres marques et logos (par exemple WhatsApp) appartiennent à leurs propriétaires respectifs.
+Les audios, textes bibliques et chants appartiennent à leurs ayants droit. Les autres marques et logos (par exemple WhatsApp) appartiennent à leurs propriétaires respectifs.
         """.trimIndent(),
         """
-The code and design of $APP belong to $CREATOR (© 2026).
+Copyright © 2026 $CREATOR. The code and design of $APP belong to $CREATOR.
 
 Bible
-• Texts: Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version and World English Bible (public domain).
-• French and English audio (Louis Segond, King James Version): source WordProject, https://www.wordproject.org/ ; streaming: wordfree.net.
-• Malagasy audio: source nybaiboly.net.
-Audio recordings belong to their rights holders and are used under the terms of each source.
+• Texts: Baiboly Malagasy 1865, Louis Segond, David Martin 1744, King James Version, World English Bible (public domain).
+• French and English audio: WordProject, https://www.wordproject.org/ ; streaming: wordfree.net
+• Malagasy audio: nybaiboly.net
 
 FFPM Hymns
-• Numbers, titles, lyrics and refrains are shown as in the original file.
-• Supplementary hymn FF 17 (Ho avy ny maraina): source fihirana.org.
-• Rights to the lyrics and hymns belong to their respective rights holders.
+• Source: original FFPM file.
+• FF 17 (Ho avy ny maraina): fihirana.org
 
-Open source components (Apache 2.0 license)
-• AndroidX, Jetpack Compose, Material 3
-• AndroidX Media3 (ExoPlayer, MediaSession)
-• Google Guava
-• Firebase Cloud Messaging (Google/Firebase terms)
+Open source (Apache 2.0)
+AndroidX, Jetpack Compose, Material 3, Media3 (ExoPlayer), Google Guava. Firebase Cloud Messaging: Google/Firebase terms.
 
-Audio, Bible texts and hymns belong to their respective rights holders, not to $CREATOR. Only the app belongs to $CREATOR.
-
-Other trademarks and logos (for example WhatsApp) belong to their respective owners.
+Audio, Bible texts and hymns belong to their respective rights holders. Other trademarks and logos (for example WhatsApp) belong to their respective owners.
         """.trimIndent()
     )
 }
