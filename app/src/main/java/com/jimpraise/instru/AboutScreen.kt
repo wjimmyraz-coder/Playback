@@ -88,15 +88,6 @@ fun AboutScreen() {
                     Text(Legal.CREATOR, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 }
             }
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(T.aboutFeaturesTitle, fontWeight = FontWeight.SemiBold)
-                Text(T.aboutF1)
-                Text(T.aboutF2)
-                Text(T.aboutF3)
-                Text(T.aboutF4)
-                Text(T.aboutF5)
-                Text(T.aboutF6)
-            }
             SupportCard(Modifier.fillMaxWidth())
 
             Text(

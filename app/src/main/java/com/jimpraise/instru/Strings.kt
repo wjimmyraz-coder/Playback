@@ -287,33 +287,6 @@ object T {
         "Christian music application dedicated to praising and worshipping God."
     )
     val aboutRights get() = tr("Zo rehetra voatokana.", "Tous droits réservés.", "All rights reserved.")
-    val aboutFeaturesTitle get() = tr("Fitaovana ho an'ny mpihira sy mpitendry:", "Outils pour chanteurs et musiciens :", "Tools for singers and musicians:")
-    val aboutF1 get() = tr(
-        "• Hafainganana 0.5× – 1.5× tsy manova ny feo",
-        "• Vitesse 0,5× – 1,5× sans changer la hauteur",
-        "• Speed 0.5× – 1.5× without changing pitch"
-    )
-    val aboutF2 get() = tr(
-        "• Tonalité ±12 demi-tons (hanamora ny feo amin'ny mpihira)",
-        "• Tonalité ±12 demi-tons (pour adapter la voix du chanteur)",
-        "• Key ±12 semitones (to suit the singer's voice)"
-    )
-    val aboutF3 get() = tr(
-        "• Boucle A–B hiverenana amin'ny ampahany iray",
-        "• Boucle A–B pour répéter un passage",
-        "• A–B loop to repeat a section"
-    )
-    val aboutF4 get() = tr("• Minuteur ho an'ny torimaso", "• Minuteur de sommeil", "• Sleep timer")
-    val aboutF5 get() = tr(
-        "• Favoris, fikarohana, fanovana anarana",
-        "• Favoris, recherche, renommage",
-        "• Favorites, search, renaming"
-    )
-    val aboutF6 get() = tr(
-        "• Mitohy mihaino rehefa mihidy ny écran (notification)",
-        "• Lecture en arrière-plan, écran éteint (notification)",
-        "• Keeps playing with the screen off (notification)"
-    )
 
     // ---------- Lecteur ----------
     val playerEmptyTitle get() = tr("Tsy misy playback mandeha", "Aucun playback en cours", "Nothing is playing")

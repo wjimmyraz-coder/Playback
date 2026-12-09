@@ -213,10 +213,25 @@ Fitaovana open source ampiasaina (licence Apache 2.0):
 • Google Guava
 • Firebase Cloud Messaging (fepetra Google/Firebase)
 
+Audio Baiboly – Frantsay sy Anglisy
+
+Ny rakitsoratra audio ny Baiboly Louis Segond sy ny King James Version dia omen'i WordProject.
+
+Nahazo valiny tsara tamin'ny fangatahana fahazoan-dalana izahay tamin'ny mailaka tamin'ny 9 desambra 2026, raha toa ka arahina ny fepetra fampiasana an'i WordProject.
+
+Loharano ofisialy: https://www.wordproject.org/
+
+An'ny tompony avy ny zo rehetra.
+
+Mbola andrasana ny fanamarinana fanampiny momba ny streaming mivantana sy ny fampidinana hampiasaina tsy misy aterineto.
+
+Audio Baiboly Malagasy sy Baiboly DIEM
+
+Mbola eo am-pangatahana ny fahazoan-dalana avy amin'ny tompony.
+
 Lahatsoratra Baiboly:
 • Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version: rakitra ho an'ny daholobe (domaine public).
 • World English Bible: domaine public.
-• Baiboly Malagasy DIEM: tompon'ny zo sy licence mbola hamarinina.
 
 Audio Baiboly (Malagasy, Frantsay, Anglisy):
 • Loharano ny streaming: nybaiboly.net (Malagasy), wordfree.net (Frantsay: Louis Segond; Anglisy: King James Version).
@@ -237,10 +252,25 @@ Composants open source utilisés (licence Apache 2.0) :
 • Google Guava
 • Firebase Cloud Messaging (conditions Google/Firebase)
 
+Audio bibliques – Français et Anglais
+
+Les enregistrements audio de la Bible Louis Segond et de la King James Version sont fournis par WordProject.
+
+Une réponse favorable à notre demande d'autorisation a été reçue par e-mail le 9 décembre 2026, sous réserve du respect des conditions d'utilisation de WordProject.
+
+Source officielle : https://www.wordproject.org/
+
+Tous les droits appartiennent à leurs ayants droit respectifs.
+
+Une confirmation complémentaire concernant le streaming direct et le téléchargement hors connexion est en attente.
+
+Audio biblique malgache et Bible DIEM
+
+Autorisation des ayants droit en cours de demande.
+
 Textes bibliques :
 • Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version : domaine public.
 • World English Bible : domaine public.
-• Baiboly Malagasy DIEM : titulaire des droits et licence en cours de vérification.
 
 Audio de la Bible (malgache, français, anglais) :
 • Sources du streaming : nybaiboly.net (malgache), wordfree.net (français : Louis Segond ; anglais : King James Version).
@@ -261,10 +291,25 @@ Open source components used (Apache 2.0 license):
 • Google Guava
 • Firebase Cloud Messaging (Google/Firebase terms)
 
+Audio Bibles – French and English
+
+The audio recordings of the Louis Segond Bible and the King James Version are provided by WordProject.
+
+A favorable reply to our permission request was received by e-mail on December 9, 2026, subject to compliance with WordProject's terms of use.
+
+Official source: https://www.wordproject.org/
+
+All rights belong to their respective rights holders.
+
+Additional confirmation regarding direct streaming and offline download is pending.
+
+Malagasy audio Bible and DIEM Bible
+
+Permission from the rights holders has been requested and is pending.
+
 Bible texts:
 • Baiboly Malagasy 1865, Louis Segond, Bible de David Martin 1744, King James Version: public domain.
 • World English Bible: public domain.
-• Baiboly Malagasy DIEM: rights holder and license being verified.
 
 Bible audio (Malagasy, French, English):
 • Streaming sources: nybaiboly.net (Malagasy), wordfree.net (French: Louis Segond; English: King James Version).
