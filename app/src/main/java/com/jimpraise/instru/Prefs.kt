@@ -108,6 +108,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("notif_on", false)
         set(v) { sp.edit().putBoolean("notif_on", v).apply() }
 
+    /** Audio Baiboly: mitohy automatique amin'ny toko manaraka (default: eny, toy ny taloha). */
+    var bibleAutoNext: Boolean
+        get() = sp.getBoolean("bible_auto_next", true)
+        set(v) { sp.edit().putBoolean("bible_auto_next", v).apply() }
+
     var blockScreenshots: Boolean
         get() = sp.getBoolean("secure", true)
         set(v) { sp.edit().putBoolean("secure", v).apply() }

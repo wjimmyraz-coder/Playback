@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -149,22 +150,39 @@ fun WhatsAppFab(modifier: Modifier = Modifier) {
     }
 }
 
-/** Carte « Assistance & Contact » (À propos). */
+/** Carte « Assistance & Contact » (À propos): logo WhatsApp boribory 56 dp eo afovoany + soratra kely eo ambany. */
 @Composable
 fun SupportCard(modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
     JimCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Text(SupportInfo.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
                 SupportInfo.subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
-            WhatsAppButton(Modifier.fillMaxWidth())
+            Spacer(Modifier.size(4.dp))
+            Box(
+                Modifier
+                    .size(56.dp)
+                    .shadow(6.dp, CircleShape)
+                    .clip(CircleShape)
+                    .semantics { contentDescription = "WhatsApp" }
+                    .clickable(role = Role.Button) { SupportInfo.open(ctx) }
+            ) {
+                WhatsAppLogo(56.dp)
+            }
             Text(
-                "WhatsApp · ${SupportInfo.PHONE_DISPLAY}",
+                SupportInfo.button,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
         }
     }

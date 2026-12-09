@@ -66,12 +66,11 @@ class Library(private val ctx: Context) {
 
     fun fileOf(t: Track): File = File(dir, "${t.id}.${t.ext}")
 
-    fun load(): List<Track> = try {
-        if (!index.exists()) {
-            emptyList()
-        } else {
-            val arr = JSONArray(index.readText())
-            (0 until arr.length()).map { i ->
+    fun load(): List<Track> = SafeFile.read(index) { parse(it) } ?: emptyList()
+
+    private fun parse(text: String): List<Track> {
+        val arr = JSONArray(text)
+        return (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 Track(
                     id = o.getString("id"),
@@ -89,10 +88,7 @@ class Library(private val ctx: Context) {
                     keyManual = if (o.has("kman")) o.optBoolean("kman") else (o.optInt("key", -1) >= 0 && !o.has("ana")),
                     bpmManual = if (o.has("bman")) o.optBoolean("bman") else (o.optInt("bpm", 0) > 0 && !o.has("ana"))
                 )
-            }.filter { fileOf(it).exists() }
-        }
-    } catch (e: Exception) {
-        emptyList()
+        }.filter { fileOf(it).exists() }
     }
 
     fun save(list: List<Track>) {
@@ -115,7 +111,7 @@ class Library(private val ctx: Context) {
                     .apply { it.sourceId?.let { src -> put("src", src) } }
             )
         }
-        index.writeText(arr.toString())
+        SafeFile.write(index, arr.toString())
     }
 
     fun importUri(uri: Uri, category: Int = Cat.COMPLETS): Track? {

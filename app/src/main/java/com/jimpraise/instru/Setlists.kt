@@ -16,24 +16,18 @@ data class Setlist(
 class SetlistStore(ctx: Context) {
     private val file = File(ctx.filesDir, "setlists.json")
 
-    fun load(): List<Setlist> = try {
-        if (!file.exists()) {
-            emptyList()
-        } else {
-            val arr = JSONArray(file.readText())
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                val ids = o.optJSONArray("tracks") ?: JSONArray()
-                Setlist(
-                    id = o.getString("id"),
-                    name = o.getString("name"),
-                    trackIds = (0 until ids.length()).map { ids.getString(it) }
-                )
-            }
+    fun load(): List<Setlist> = SafeFile.read(file) { text ->
+        val arr = JSONArray(text)
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            val ids = o.optJSONArray("tracks") ?: JSONArray()
+            Setlist(
+                id = o.getString("id"),
+                name = o.getString("name"),
+                trackIds = (0 until ids.length()).map { ids.getString(it) }
+            )
         }
-    } catch (e: Exception) {
-        emptyList()
-    }
+    } ?: emptyList()
 
     fun save(list: List<Setlist>) {
         val arr = JSONArray()
@@ -45,6 +39,6 @@ class SetlistStore(ctx: Context) {
                     .put("tracks", JSONArray(s.trackIds))
             )
         }
-        file.writeText(arr.toString())
+        SafeFile.write(file, arr.toString())
     }
 }

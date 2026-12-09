@@ -627,12 +627,24 @@ private fun ReaderView(
         "Impossible de lire l'audio. Vérifiez la connexion.",
         "Cannot play the audio. Check your connection."
     )
-    val audioPlayer = remember { BibleAudioPlayer(ctx, { onAudioEnd() }, { audioOn = false; vm.message = audioFail }) }
+    val goChapter by rememberUpdatedState<(Int, Int) -> Unit>({ bk, ch -> onGo(bk, ch) })
+    val audioPlayer = remember {
+        BibleAudioPlayer(
+            ctx,
+            onEnded = { onAudioEnd() },
+            onFailed = { audioOn = false; vm.message = audioFail },
+            onChapterChanged = { bk, ch -> goChapter(bk, ch) },
+            onStopped = { audioOn = false }
+        )
+    }
     DisposableEffect(Unit) { onDispose { audioPlayer.release() } }
     val chapterAudio = remember(ver.code, v.book, chapter) { BibleAudioIndex.urls(ctx, ver.code, v.book, chapter) }
     LaunchedEffect(audioOn, ver.code, v.book, chapter) {
         if (audioOn) {
-            if (chapterAudio.isEmpty()) audioOn = false else audioPlayer.play(chapterAudio)
+            if (chapterAudio.isEmpty()) audioOn = false
+            else audioPlayer.play(ver.code, v.book, chapter) { bk, ch ->
+                "${BibleBooks.get(bk).nameIn(lang)} ${T.bibleChapter} $ch"
+            }
         } else audioPlayer.stop()
     }
 
