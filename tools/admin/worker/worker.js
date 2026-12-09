@@ -70,6 +70,7 @@ async function fcmSend(env, m) {
 }
 
 // ---- validation + HTML
+/** @returns {[{type: string, title: string, body: string, url: string, id?: string} | null, string | null]} */
 export function validate(f) {
   const type = f.type || "", title = (f.title || "").trim(), body = (f.body || "").trim(), url = (f.url || "").trim();
   if (!TYPES[type]) return [null, "Karazana tsy marina."];
@@ -101,7 +102,7 @@ export default {
     if (req.method === "GET") return url.pathname === "/" ? await this.home(req, env) : html(page("404", "<p>Tsy hita.</p>"), 404);
     if (req.method !== "POST") return html("", 405);
     const origin = req.headers.get("Origin");
-    if (origin && new URL(origin).host !== url.host) return html(page("Lavina", '<p class="err">Origin tsy mety.</p>'), 403);
+    if (origin && origin !== url.origin) return html(page("Lavina", '<p class="err">Origin tsy mety.</p>'), 403);
     const raw = await req.text(); if (raw.length > 20000) return html("", 413);
     const f = Object.fromEntries(new URLSearchParams(raw));
     if (url.pathname === "/login") return this.login(env, f);
