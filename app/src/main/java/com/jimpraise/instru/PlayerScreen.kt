@@ -1,6 +1,13 @@
 package com.jimpraise.instru
 
 import androidx.compose.foundation.background
+import android.Manifest
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -240,6 +247,8 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                 )
             }
         }
+
+        PlayerRecControls(vm)
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             JimIcon(Icons.Default.VolumeUp, "Volume")
@@ -579,6 +588,75 @@ private fun Waveform(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+
+private val PlayerRecRed = Color(0xFFE53935)
+
+/**
+ * Bouton REC eo ambanin'ny Play/Stop. Mampiasa ny système d'enregistrement efa misy (DictaphoneService + DictaState):
+ * tsy mamorona enregistreur vaovao. Ny rakitra dia mipetraka ao amin'ny « Dictaphone » toy ny teo.
+ */
+@Composable
+private fun PlayerRecControls(vm: AppViewModel) {
+    val ctx = LocalContext.current
+    val status = DictaState.status
+    val recording = status != RecStatus.IDLE
+
+    LaunchedEffect(DictaState.message) {
+        DictaState.message?.let { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show(); DictaState.message = null }
+    }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) DictaphoneService.start(ctx) else Toast.makeText(ctx, Dicta.micDenied, Toast.LENGTH_LONG).show()
+    }
+
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (!recording) {
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(PlayerRecRed)
+                    .clickable {
+                        if (DictaphoneService.hasMicPermission(ctx)) {
+                            DictaphoneService.start(ctx)
+                        } else {
+                            vm.skipNextLock = true
+                            permLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        }
+                    }
+                    .padding(horizontal = 22.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(12.dp).clip(RoundedCornerShape(6.dp)).background(Color.White))
+                Spacer(Modifier.width(8.dp))
+                Text("REC", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        } else {
+            Text(
+                "\u25CF " + Dicta.fmtDur(DictaState.elapsedMs),
+                color = PlayerRecRed,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.width(16.dp))
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(PlayerRecRed)
+                    .clickable { DictaphoneService.send(ctx, DictaphoneService.ACTION_STOP) }
+                    .padding(horizontal = 22.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                JimIcon(Icons.Default.Stop, Dicta.stop, Modifier.size(20.dp), tint = Color.White)
+                Spacer(Modifier.width(8.dp))
+                Text("STOP REC", color = Color.White, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
