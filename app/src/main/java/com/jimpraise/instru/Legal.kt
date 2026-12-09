@@ -37,7 +37,7 @@ Tsy alefa any amin'ny serveur ireo, ary tsy zarainay amin'ny hafa.
 Ny autorisation microphone dia angatahina rehefa hampiasa Dictaphone ihany. Ny feo voarakitra dia tehirizina ao amin'ny findainao ihany, tsy alefa mandeha ho azy, ary azonao fafana na aiza na aiza.
 
 4. Fifandraisana amin'ny aterineto
-Ilaina ny aterineto ho an'ny: Baiboly audio streaming, fandraisana notifications (Firebase Cloud Messaging, izay mampiasa identifiant technique an'ny appareil), ary fampiharana mise à jour. Tsy misy compte, tsy misy dokam-barotra, tsy misy fanaraha-maso ara-barotra.
+Ilaina ny aterineto ho an'ny: Baiboly audio streaming, ary fampiharana mise à jour. Tsy misy compte, tsy misy dokam-barotra, tsy misy fanaraha-maso ara-barotra.
 
 5. Fanafahana sy fanesorana
 Mamafa ny angona rehetra ianao amin'ny fanesorana ny application na amin'ny fanafoanana ny angona ao amin'ny réglages Android.
@@ -64,7 +64,7 @@ Ces données ne sont pas envoyées à un serveur et ne sont partagées avec pers
 L'autorisation du microphone n'est demandée que lorsque vous utilisez le Dictaphone. Les enregistrements sont conservés uniquement sur votre appareil, ne sont jamais envoyés automatiquement et peuvent être supprimés à tout moment.
 
 4. Connexion Internet
-Internet est utilisé pour : la lecture audio de la Bible en streaming, la réception de notifications (Firebase Cloud Messaging, qui utilise un identifiant technique de l'appareil) et les mises à jour. Il n'y a ni compte, ni publicité, ni suivi commercial.
+Internet est utilisé pour : la lecture audio de la Bible en streaming et les mises à jour. Il n'y a ni compte, ni publicité, ni suivi commercial.
 
 5. Suppression
 Vous supprimez toutes vos données en désinstallant l'application ou en effaçant ses données dans les réglages Android.
@@ -91,7 +91,7 @@ This data is not sent to any server and is not shared with anyone.
 Microphone permission is requested only when you use the Dictaphone. Recordings stay on your device only, are never uploaded automatically, and can be deleted at any time.
 
 4. Internet connection
-Internet is used for: streaming Bible audio, receiving notifications (Firebase Cloud Messaging, which uses a technical device identifier) and updates. There is no account, no advertising and no commercial tracking.
+Internet is used for: streaming Bible audio, and updates. There is no account, no advertising and no commercial tracking.
 
 5. Deletion
 You delete all your data by uninstalling the app or clearing its data in Android settings.
@@ -217,7 +217,7 @@ Fihirana FFPM
 • FF 17 (Ho avy ny maraina): fihirana.org
 
 Open source (Apache 2.0)
-AndroidX, Jetpack Compose, Material 3, Media3 (ExoPlayer), Google Guava. Firebase Cloud Messaging: fepetra Google/Firebase.
+AndroidX, Jetpack Compose, Material 3, Media3 (ExoPlayer), Google Guava.
 
 Ny audio, lahatsoratra Baiboly ary hira dia an'ny tompony avy. Ny marika sy logo hafa (ohatra WhatsApp) dia an'ny tompony avy.
         """.trimIndent(),
@@ -234,7 +234,7 @@ Hymnes FFPM
 • FF 17 (Ho avy ny maraina) : fihirana.org
 
 Open source (Apache 2.0)
-AndroidX, Jetpack Compose, Material 3, Media3 (ExoPlayer), Google Guava. Firebase Cloud Messaging : conditions Google/Firebase.
+AndroidX, Jetpack Compose, Material 3, Media3 (ExoPlayer), Google Guava.
 
 Les audios, textes bibliques et chants appartiennent à leurs ayants droit. Les autres marques et logos (par exemple WhatsApp) appartiennent à leurs propriétaires respectifs.
         """.trimIndent(),
@@ -251,7 +251,7 @@ FFPM Hymns
 • FF 17 (Ho avy ny maraina): fihirana.org
 
 Open source (Apache 2.0)
-AndroidX, Jetpack Compose, Material 3, Media3 (ExoPlayer), Google Guava. Firebase Cloud Messaging: Google/Firebase terms.
+AndroidX, Jetpack Compose, Material 3, Media3 (ExoPlayer), Google Guava.
 
 Audio, Bible texts and hymns belong to their respective rights holders. Other trademarks and logos (for example WhatsApp) belong to their respective owners.
         """.trimIndent()

@@ -57,7 +57,7 @@ object SafeFile {
  */
 object DataMigration {
     private const val CURRENT_DATA_VERSION = 2
-    private val SMALL_FILES = listOf("library.json", "library.json.bak", "setlists.json", "setlists.json.bak", "notices.json")
+    private val SMALL_FILES = listOf("library.json", "library.json.bak", "setlists.json", "setlists.json.bak")
 
     @Suppress("DEPRECATION")
     private fun versionCode(ctx: Context): Long = try {

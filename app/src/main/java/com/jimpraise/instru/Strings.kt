@@ -367,27 +367,6 @@ object T {
     val save get() = tr("Tehirizo", "Enregistrer", "Save")
     val noAudioYet get() = tr("Mbola tsy misy audio ao amin'ny bibliotheka.", "Aucun audio dans la bibliothèque.", "No audio in the library yet.")
 
-    // ---------- Notifications ----------
-    val notifications get() = tr("Fampandrenesana", "Notifications", "Notifications")
-    val notifReceive get() = tr("Handray fampandrenesana", "Recevoir les notifications", "Receive notifications")
-    val notifConsentInfo get() = tr(
-        "Mba hahazoana vaovao momba ny mise à jour sy hafatra manan-danja avy amin'ny administrateur. Tsy mila compte, ary tsy misy data manokana alefa any amin'ny serveur.",
-        "Pour recevoir les annonces de mise à jour et les messages importants de l'administrateur. Aucun compte requis, aucune donnée personnelle envoyée.",
-        "To receive update announcements and important messages from the administrator. No account needed, no personal data sent."
-    )
-    val notifNeedInternet get() = tr("Mila connexion internet ny fandraisana hafatra vaovao.", "Une connexion internet est nécessaire pour recevoir de nouveaux messages.", "An internet connection is needed to receive new messages.")
-    val notifEmpty get() = tr("Mbola tsy misy hafatra.", "Aucun message pour le moment.", "No messages yet.")
-    val notifMarkAll get() = tr("Hamaky rehetra", "Tout marquer comme lu", "Mark all as read")
-    val notifClear get() = tr("Hamafa ny tantara", "Vider l'historique", "Clear history")
-    val notifClearTitle get() = tr("Hamafa ny tantaran'ny hafatra?", "Vider l'historique des messages ?", "Clear message history?")
-    val notifOpenLink get() = tr("Sokafy ny rohy", "Ouvrir le lien", "Open link")
-    val notifOpenLinkTitle get() = tr("Hanokatra rohy ivelan'ny application?", "Ouvrir un lien externe ?", "Open an external link?")
-    val notifUnread get() = tr("tsy voavaky", "non lus", "unread")
-    val notifTypeUpdate get() = tr("Mise à jour", "Mise à jour", "Update")
-    val notifTypeImportant get() = tr("Manan-danja", "Important", "Important")
-    val notifTypeNews get() = tr("Vaovao", "Nouveautés", "News")
-    val notifTypeAdmin get() = tr("Administrateur", "Administrateur", "Administrator")
-    val aboutAdmin get() = tr("Administrateur ofisialy", "Administrateur officiel", "Official administrator")
     val aboutApp get() = tr("Application", "Application", "Application")
 
     // ---------- Baiboly ----------

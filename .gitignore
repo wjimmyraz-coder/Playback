@@ -2,3 +2,8 @@
 /.gradle/
 /build/
 app/build/
+__pycache__/
+*.pem
+service-account*.json
+admin.json
+history.jsonl

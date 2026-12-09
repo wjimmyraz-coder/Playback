@@ -3,11 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Firebase (FCM): mandeha raha mbola misy ny google-services.json ao amin'ny app/. Raha tsy misy, mbola mandeha ny build.
-if (file("google-services.json").exists()) {
-    apply(plugin = "com.google.gms.google-services")
-}
-
 android {
     namespace = "com.jimpraise.instru"
     compileSdk = 34
@@ -16,9 +11,8 @@ android {
         applicationId = "com.jimpraise.instru"
         minSdk = 26
         targetSdk = 34
-        versionCode = 16
-        versionName = "1.4.5"
-        if (project.hasProperty("testSuffix")) applicationIdSuffix = ".test"
+        versionCode = 17
+        versionName = "1.4.6"
     }
 
     signingConfigs {
@@ -78,6 +72,4 @@ dependencies {
     implementation("androidx.media3:media3-common:1.3.1")
     implementation("com.google.guava:guava:33.2.1-android")
 
-    implementation(platform("com.google.firebase:firebase-bom:33.1.2"))
-    implementation("com.google.firebase:firebase-messaging")
 }

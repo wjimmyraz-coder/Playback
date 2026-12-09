@@ -26,7 +26,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
-import com.google.firebase.messaging.FirebaseMessaging
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -35,7 +34,6 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     private val prefs = Prefs(app)
     private val lib = Library(app)
     private val setlistStore = SetlistStore(app)
-    private val noticeStore = NoticeStore(app)
 
     // ---- Fiarovana ----
     var hasPin by mutableStateOf(prefs.hasPin())
@@ -51,11 +49,6 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     private var backgroundedAt = 0L
     private var failed = 0
     private var lockoutUntil = 0L
-
-    // ---- Notifications (FCM) ----
-    var notifEnabled by mutableStateOf(prefs.notifEnabled)
-    var notices by mutableStateOf<List<Notice>>(emptyList())
-    val unreadCount: Int get() = notices.count { !it.read }
 
     // ---- Bibliotheka ----
     var tracks by mutableStateOf<List<Track>>(emptyList())
@@ -157,8 +150,6 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         I18n.lang = Lang.from(prefs.language)
         tracks = lib.load()
         setlists = setlistStore.load()
-        refreshNotices()
-        if (notifEnabled) syncTopic(true)
         connect()
         // analyse ny playback rehetra efa misy (40 taloha) izay tsy mbola nohadihadiana
         viewModelScope.launch {
@@ -428,44 +419,6 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun storageBytes(): Long = lib.totalSize()
-
-    // ================= Notifications =================
-
-    fun refreshNotices() {
-        notices = noticeStore.load()
-    }
-
-    private fun syncTopic(on: Boolean) {
-        try {
-            val fm = FirebaseMessaging.getInstance()
-            if (on) fm.subscribeToTopic(NoticeStore.TOPIC) else fm.unsubscribeFromTopic(NoticeStore.TOPIC)
-        } catch (e: Exception) {
-            // Firebase tsy voaomana (google-services.json tsy ao): tsy manapoaka ny app
-        }
-    }
-
-    fun changeNotifEnabled(on: Boolean) {
-        notifEnabled = on
-        prefs.notifEnabled = on
-        syncTopic(on)
-    }
-
-    fun markNoticeRead(id: String) {
-        val list = noticeStore.load().map { if (it.id == id) it.copy(read = true) else it }
-        noticeStore.save(list)
-        notices = list
-    }
-
-    fun markAllNoticesRead() {
-        val list = noticeStore.load().map { it.copy(read = true) }
-        noticeStore.save(list)
-        notices = list
-    }
-
-    fun clearNotices() {
-        noticeStore.save(emptyList())
-        notices = emptyList()
-    }
 
     // ================= Player =================
 

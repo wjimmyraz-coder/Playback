@@ -69,7 +69,7 @@ private fun SettingRow(
 }
 
 @Composable
-fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean, onOpenAbout: () -> Unit = {}, onOpenEq: () -> Unit = {}, onOpenAdmin: () -> Unit = {}) {
+fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean, onOpenAbout: () -> Unit = {}, onOpenEq: () -> Unit = {}) {
     var showChangePin by remember { mutableStateOf(false) }
     var showDelay by remember { mutableStateOf(false) }
     var showTheme by remember { mutableStateOf(false) }
@@ -173,14 +173,6 @@ fun SettingsScreen(vm: AppViewModel, bioHardware: () -> Boolean, onOpenAbout: ()
         HorizontalDivider(Modifier.padding(top = 8.dp))
         SectionTitle(T.about)
         SettingRow(T.about, "Jim Praise Instru", onClick = onOpenAbout)
-
-        HorizontalDivider(Modifier.padding(top = 8.dp))
-        SectionTitle(tr("Administrateur", "Administrateur", "Administrator"))
-        SettingRow(
-            tr("Espace administrateur", "Espace administrateur", "Admin area"),
-            tr("Ho an'ny administrateur ihany (mila tenimiafina sy code 2FA)", "Réservé à l'administrateur (mot de passe + code 2FA)", "Administrator only (password + 2FA code)"),
-            onClick = onOpenAdmin
-        )
     }
 
     if (showChangePin) {

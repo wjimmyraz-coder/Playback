@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -97,7 +96,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 enum class Screen {
-    HOME, LIBRARY, PLAYER, FAVORITES, SETTINGS, ABOUT, SETLISTS, NOTIFICATIONS, BIBLE, HYMNS, DICTAPHONE, EQUALIZER, ADMIN;
+    HOME, LIBRARY, PLAYER, FAVORITES, SETTINGS, ABOUT, SETLISTS, BIBLE, HYMNS, DICTAPHONE, EQUALIZER;
 
     /** Titre (miova araka ny langue). */
     val label: String
@@ -109,19 +108,17 @@ enum class Screen {
             SETTINGS -> T.navSettings
             ABOUT -> T.about
             SETLISTS -> T.setlists
-            NOTIFICATIONS -> T.notifications
             BIBLE -> T.navBible
             HYMNS -> T.navHymns
             DICTAPHONE -> Dicta.title
             EQUALIZER -> tr("Égaliseur", "Égaliseur", "Equalizer")
-            ADMIN -> tr("Espace administrateur", "Espace administrateur", "Admin area")
         }
 
     /** Onglet ambany asongadina rehefa eto ny pejy. */
     val navTab: Screen
         get() = when (this) {
             HOME, SETLISTS, FAVORITES -> HOME
-            ABOUT, SETTINGS, NOTIFICATIONS, EQUALIZER, ADMIN -> SETTINGS
+            ABOUT, SETTINGS, EQUALIZER -> SETTINGS
             else -> this
         }
 }
@@ -193,7 +190,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
             when {
                 screen == Screen.LIBRARY && libCategory != null -> libCategory = null
                 screen == Screen.SETLISTS && setlistId != null -> setlistId = null
-                screen == Screen.ABOUT || screen == Screen.EQUALIZER || screen == Screen.ADMIN -> screen = Screen.SETTINGS
+                screen == Screen.ABOUT || screen == Screen.EQUALIZER -> screen = Screen.SETTINGS
                 else -> screen = Screen.HOME
             }
         }
@@ -261,7 +258,6 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                             )
                         }
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                        DrawerItem(T.notifications, Icons.Default.Notifications, screen == Screen.NOTIFICATIONS, vm.unreadCount) { go(Screen.NOTIFICATIONS) }
                         DrawerItem(T.navSettings, Icons.Default.Settings, screen == Screen.SETTINGS) { go(Screen.SETTINGS) }
                         DrawerItem(T.about, Icons.Default.Info, screen == Screen.ABOUT) { go(Screen.ABOUT) }
                         DrawerItem(T.lockNow, Icons.Default.Lock, false) {
@@ -290,18 +286,14 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         },
                         navigationIcon = {
                             if ((screen == Screen.LIBRARY && libCategory != null) ||
-                                screen == Screen.SETLISTS || screen == Screen.ABOUT || screen == Screen.NOTIFICATIONS || screen == Screen.EQUALIZER || screen == Screen.ADMIN
+                                screen == Screen.SETLISTS || screen == Screen.ABOUT || screen == Screen.EQUALIZER
                             ) {
                                 IconButton(onClick = { goBack() }) {
                                     JimIcon(Icons.Default.ArrowBack, T.back)
                                 }
                             } else {
                                 IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                    androidx.compose.material3.BadgedBox(badge = {
-                                        if (vm.unreadCount > 0) androidx.compose.material3.Badge()
-                                    }) {
-                                        JimIcon(Icons.Default.Menu, T.menu)
-                                    }
+                                    JimIcon(Icons.Default.Menu, T.menu)
                                 }
                             }
                         }
@@ -357,10 +349,8 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                             else TrackListScreen(vm, c, false, onOpenConcert = { showConcert = true }) { showPlayer = true }
                         }
                         Screen.FAVORITES -> TrackListScreen(vm, null, true) { showPlayer = true }
-                        Screen.SETTINGS -> SettingsScreen(vm, bioHardware, onOpenAbout = { screen = Screen.ABOUT }, onOpenEq = { screen = Screen.EQUALIZER }, onOpenAdmin = { screen = Screen.ADMIN })
-                        Screen.ADMIN -> AdminScreen()
+                        Screen.SETTINGS -> SettingsScreen(vm, bioHardware, onOpenAbout = { screen = Screen.ABOUT }, onOpenEq = { screen = Screen.EQUALIZER })
                         Screen.ABOUT -> AboutScreen()
-                        Screen.NOTIFICATIONS -> NotificationsScreen(vm)
                         Screen.BIBLE -> BibleScreen(vm)
                         Screen.HYMNS -> HymnScreen(vm)
                         Screen.DICTAPHONE -> DictaphoneScreen(vm)

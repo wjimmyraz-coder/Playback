@@ -1,4 +1,4 @@
-name: Release and notify
+name: Release
 on:
   push:
     tags: ['v*']
@@ -24,13 +24,3 @@ jobs:
             --repo wjimmyraz-coder/JimPraise-releases \
             --title "Jim Praise Instru $GITHUB_REF_NAME" \
             --notes "Mise à jour $GITHUB_REF_NAME"
-      - name: Notify users
-        env:
-          FCM_KEY: ${{ secrets.FCM_KEY }}
-        run: |
-          pip install requests google-auth
-          printf '%s' "$FCM_KEY" > "$RUNNER_TEMP/sa.json"
-          JIM_FCM_KEY="$RUNNER_TEMP/sa.json" python tools/jim_send.py --yes --type update \
-            --title "Mise à jour $GITHUB_REF_NAME" \
-            --body "Version vaovao misy. Tsindrio ny rohy hampidinana azy." \
-            --url "https://github.com/wjimmyraz-coder/JimPraise-releases/releases/tag/$GITHUB_REF_NAME"
