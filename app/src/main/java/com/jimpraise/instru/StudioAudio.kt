@@ -398,14 +398,22 @@ class StudioEngine(private val projectDir: File) {
     var position by mutableStateOf(0L)
         private set
 
+    @Volatile var loopEnabled = false
+    @Volatile var metronome = false
+    @Volatile var recordingMode = false
+
+    var levels by mutableStateOf<Map<String, Float>>(emptyMap())
+        private set
+
     @Volatile private var running = false
+    @Volatile private var output: AudioTrack? = null
     private var thread: Thread? = null
 
     fun play() {
-        if (playing) return
+        if (playing || thread?.isAlive == true) return
         val total = project.totalFrames
-        if (total <= 0L) return
-        if (position >= total - 256) position = 0L
+        if (total <= 0L && !recordingMode) return
+        if (!recordingMode && position >= total - 256) position = 0L
         running = true
         playing = true
         val startPos = position
@@ -417,9 +425,11 @@ class StudioEngine(private val projectDir: File) {
 
     fun pause() {
         running = false
-        try { thread?.join(1200) } catch (_: InterruptedException) {}
-        thread = null
+        try { output?.pause() } catch (_: Exception) {}
+        try { thread?.join(350) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        if (thread?.isAlive != true) thread = null
         playing = false
+        levels = emptyMap()
     }
 
     fun stop() {
@@ -469,34 +479,57 @@ class StudioEngine(private val projectDir: File) {
         val mix = FloatArray(block * 2)
         val out = ShortArray(block * 2)
         val raw = ByteArray(block * 4)
+        output = at
         var pos = startPos
+        var meterCountdown = 0
         var endedNaturally = false
         try {
             at.play()
             while (running) {
                 val proj = project
                 val total = proj.totalFrames
-                if (pos >= total) { endedNaturally = true; break }
-                render(proj, pos, block, mix, raw, readers)
-                for (i in mix.indices) {
-                    val v = mix[i]
-                    out[i] = (if (v > 1f) 1f else if (v < -1f) -1f else v).times(32767f).toInt().toShort()
+                val looping = loopEnabled && !recordingMode && total > 0L
+                if (!recordingMode && pos >= total) {
+                    if (looping) pos = 0L else { endedNaturally = true; break }
                 }
-                at.write(out, 0, out.size)
-                pos += block
-                position = (startPos + at.playbackHeadPosition.toLong()).coerceAtMost(total)
+                val frames = if (recordingMode) block else min(block.toLong(), total - pos).toInt()
+                val meter = if (meterCountdown-- <= 0) HashMap<String, Float>() else null
+                render(proj, pos, frames, mix, raw, readers, meter)
+                if (meter != null) {
+                    levels = meter.toMap()
+                    meterCountdown = 1
+                }
+                if (metronome) addMetronome(mix, pos, frames, proj.tempoAnchorAt(pos))
+                for (i in 0 until frames * 2) {
+                    val v = mix[i]
+                    out[i] = v.coerceIn(-1f, 1f).times(32767f).toInt().toShort()
+                }
+                var sent = 0
+                while (running && sent < frames * 2) {
+                    val got = at.write(out, sent, frames * 2 - sent)
+                    if (got <= 0) break
+                    sent += got
+                }
+                if (sent != frames * 2) break
+                pos += frames
+                val head = startPos + (at.playbackHeadPosition.toLong() and 0xFFFF_FFFFL)
+                position = when {
+                    looping -> head % total
+                    recordingMode -> head
+                    else -> head.coerceAtMost(total)
+                }
             }
             if (endedNaturally) {
                 at.stop() // vide le buffer avant d'arrêter
                 position = 0L
             } else {
-                val head = startPos + at.playbackHeadPosition.toLong()
                 at.pause(); at.flush()
-                position = head.coerceAtMost(project.totalFrames)
             }
         } catch (_: Throwable) {
         } finally {
+            output = null
             try { at.release() } catch (_: Throwable) {}
+            levels = emptyMap()
             readers.values.forEach { try { it.close() } catch (_: Throwable) {} }
             running = false
             playing = false
@@ -505,11 +538,13 @@ class StudioEngine(private val projectDir: File) {
 
     private fun render(
         proj: StudioProject, pos: Long, n: Int, mix: FloatArray, raw: ByteArray,
-        readers: HashMap<String, RandomAccessFile>
+        readers: HashMap<String, RandomAccessFile>,
+        meter: MutableMap<String, Float>?
     ) {
         java.util.Arrays.fill(mix, 0f)
         val anySolo = proj.tracks.any { it.solo }
         for (t in proj.tracks) {
+            var peak = 0f
             if (t.mute || (anySolo && !t.solo)) continue
             val gL = t.volume * min(1f, 1f - t.pan)
             val gR = t.volume * min(1f, 1f + t.pan)
@@ -520,22 +555,45 @@ class StudioEngine(private val projectDir: File) {
                 val cnt = (b - a).toInt()
                 val srcFrame = c.offset + (a - c.start)
                 if (srcFrame + cnt > c.sourceFrames) continue
-                val raf = readers.getOrPut(c.source) { RandomAccessFile(File(projectDir, c.source), "r") }
-                raf.seek(srcFrame * 4)
-                val got = raf.read(raw, 0, cnt * 4)
-                if (got < 4) continue
-                val frames = got / 4
+                val raf = try {
+                    readers.getOrPut(c.source) { RandomAccessFile(File(projectDir, c.source), "r") }
+                } catch (_: java.io.IOException) { continue }
+                try {
+                    raf.seek(srcFrame * 4)
+                    raf.readFully(raw, 0, cnt * 4)
+                } catch (_: java.io.IOException) { continue }
+                val frames = cnt
                 var o = ((a - pos).toInt()) * 2
                 var p = 0
                 for (i in 0 until frames) {
                     val l = ((raw[p].toInt() and 0xFF) or (raw[p + 1].toInt() shl 8)).toShort() / 32768f
                     val r = ((raw[p + 2].toInt() and 0xFF) or (raw[p + 3].toInt() shl 8)).toShort() / 32768f
-                    mix[o] += l * gL
-                    mix[o + 1] += r * gR
+                    val left = l * gL
+                    val right = r * gR
+                    mix[o] += left
+                    mix[o + 1] += right
+                    if (meter != null) peak = max(peak, max(abs(left), abs(right)))
                     o += 2
                     p += 4
                 }
             }
+            if (meter != null) meter[t.id] = peak.coerceIn(0f, 1f)
+        }
+    }
+
+    private fun addMetronome(mix: FloatArray, position: Long, frames: Int, tempo: Pair<Int, Long>) {
+        val (bpm, anchor) = tempo
+        val beat = STUDIO_SR * 60L / bpm
+        val decay = STUDIO_SR / 27
+        for (i in 0 until frames) {
+            val at = position + i - anchor
+            val offset = at % beat
+            if (offset >= decay) continue
+            val frequency = if ((at / beat) % 4L == 0L) 1440.0 else 960.0
+            val value = (kotlin.math.sin(offset * 2.0 * Math.PI * frequency / STUDIO_SR) *
+                (1.0 - offset.toDouble() / decay) * 0.19).toFloat()
+            mix[i * 2] += value
+            mix[i * 2 + 1] += value
         }
     }
 }

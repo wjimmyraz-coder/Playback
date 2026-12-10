@@ -1,0 +1,20 @@
+Mini Studio's offline MP3 export uses jump3r 1.0.5, a Java port of LAME.
+Copyright belongs to the LAME and jump3r contributors. It is licensed under the
+GNU Lesser General Public License, version 2.1 or later. See LGPL-2.1.txt.
+
+Unmodified library artifact and corresponding source:
+https://repo.maven.apache.org/maven2/de/sciss/jump3r/1.0.5/
+https://repo.maven.apache.org/maven2/de/sciss/jump3r/1.0.5/jump3r-1.0.5-sources.jar
+
+Jim Praise Instru contains a separate Kotlin adapter in StudioExport.kt. In
+the application source, replace the jump3r implementation dependency in
+app/build.gradle.kts with implementation(files("libs/jump3r-modified.jar"))
+and copy your API-compatible library build into app/libs/. Rebuild the app
+with Gradle. You may sign this rebuild with your own key for a separate
+installation. The original publisher's signing key is not needed to rebuild
+or test a modified library.
+
+If distributing an APK/AAB, keep this notice and the license, and provide
+access to the matching complete application source/build files and the
+library source so recipients can rebuild with a modified library. Neither
+this dependency nor the export feature contacts a network at runtime.

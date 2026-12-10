@@ -11,8 +11,8 @@ android {
         applicationId = "com.jimpraise.instru"
         minSdk = 26
         targetSdk = 34
-        versionCode = 20
-        versionName = "1.4.9"
+        versionCode = 21
+        versionName = "1.4.10"
     }
 
     signingConfigs {
@@ -55,6 +55,7 @@ android {
 }
 
 dependencies {
+    implementation("de.sciss:jump3r:1.0.5") // Offline Mini Studio MP3 export (LAME core)
     val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")

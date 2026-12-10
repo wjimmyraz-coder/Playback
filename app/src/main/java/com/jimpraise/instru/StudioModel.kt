@@ -53,7 +53,8 @@ data class StudioTrack(
     val pan: Float = 0f,      // -1..1
     val mute: Boolean = false,
     val solo: Boolean = false,
-    val clips: List<StudioClip> = emptyList()
+    val clips: List<StudioClip> = emptyList(),
+    val fx: StudioVocalFxSettings = StudioVocalFxSettings()
 )
 
 data class StudioProject(
@@ -68,6 +69,13 @@ data class StudioProject(
 ) {
     val totalFrames: Long
         get() = tracks.maxOfOrNull { t -> t.clips.maxOfOrNull { it.end } ?: 0L } ?: 0L
+
+    /** Effective tempo at the playhead, after playback speed is baked in. */
+    fun tempoAnchorAt(frame: Long): Pair<Int, Long> {
+        val clip = tracks.asSequence().filter { it.type == StudioTrackType.INSTRU }.flatMap { it.clips.asSequence() }
+            .filter { it.bpm in 30..300 && frame >= it.start && frame < it.end }.maxByOrNull { it.start }
+        return if (clip != null) clip.bpm to clip.start else (bpm.takeIf { it in 30..300 } ?: 120) to 0L
+    }
 }
 
 object StudioIds {
@@ -308,6 +316,18 @@ class StudioStore(ctx: Context) {
                         put("id", t.id); put("name", t.name); put("type", t.type.name)
                         put("volume", t.volume.toDouble()); put("pan", t.pan.toDouble())
                         put("mute", t.mute); put("solo", t.solo)
+                        if (t.type == StudioTrackType.VOCAL) put("vocalFx", JSONObject().apply {
+                            put("automaticKey", t.fx.automaticKey); put("manualKey", t.fx.manualKey)
+                            put("effects", JSONObject().apply {
+                                t.fx.effects.forEach { (type, config) ->
+                                    put(type.name, JSONObject().apply {
+                                        put("enabled", config.enabled)
+                                        put("preset", config.preset.name)
+                                        put("amount", config.amount.toDouble())
+                                    })
+                                }
+                            })
+                        })
                         put("clips", JSONArray().apply {
                             t.clips.forEach { c ->
                                 put(JSONObject().apply {
@@ -322,6 +342,22 @@ class StudioStore(ctx: Context) {
                     })
                 }
             })
+        }
+
+        private fun readVocalFx(j: JSONObject?): StudioVocalFxSettings {
+            if (j == null) return StudioVocalFxSettings()
+            val effects = j.optJSONObject("effects")
+            val restored = StudioFxType.values().mapNotNull { type ->
+                val saved = effects?.optJSONObject(type.name) ?: return@mapNotNull null
+                val preset = runCatching { StudioFxPreset.valueOf(saved.optString("preset")) }
+                    .getOrDefault(StudioFxPreset.BALANCED)
+                val amount = saved.optDouble("amount", 0.5).toFloat().let {
+                    if (it.isFinite()) it.coerceIn(0f, 1f) else 0.5f
+                }
+                type to StudioFxSetting(saved.optBoolean("enabled"), preset, amount)
+            }.toMap()
+            return StudioVocalFxSettings(restored, j.optBoolean("automaticKey", true),
+                j.optInt("manualKey", 0).coerceIn(0, 23))
         }
 
         fun fromJson(j: JSONObject): StudioProject {
@@ -346,7 +382,8 @@ class StudioStore(ctx: Context) {
                         t.getString("id"), t.optString("name", "Piste"),
                         try { StudioTrackType.valueOf(t.optString("type", "VOCAL")) } catch (_: Exception) { StudioTrackType.VOCAL },
                         t.optDouble("volume", 1.0).toFloat(), t.optDouble("pan", 0.0).toFloat(),
-                        t.optBoolean("mute", false), t.optBoolean("solo", false), clips
+                        t.optBoolean("mute", false), t.optBoolean("solo", false), clips,
+                        readVocalFx(t.optJSONObject("vocalFx"))
                     )
                 )
             }

@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -155,6 +157,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf(Screen.HOME) }
+    var studioOrigin by remember { mutableStateOf(Screen.HOME) }
     var setlistId by remember { mutableStateOf<String?>(null) }
     var libCategory by remember { mutableStateOf<Int?>(null) }
     var showPlayer by remember { mutableStateOf(false) }
@@ -175,6 +178,14 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
         BackHandler { showPlayer = false }
         PlayerScreen(vm, onClose = { showPlayer = false })
     } else {
+        val inStudio = screen == Screen.MINISTUDIO
+
+        fun openStudio() {
+            if (!inStudio) studioOrigin = screen
+            screen = Screen.MINISTUDIO
+            scope.launch { drawerState.close() }
+        }
+
         fun go(s: Screen) {
             libCategory = null
             setlistId = null
@@ -189,6 +200,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
 
         fun goBack() {
             when {
+                inStudio -> screen = studioOrigin
                 screen == Screen.LIBRARY && libCategory != null -> libCategory = null
                 screen == Screen.SETLISTS && setlistId != null -> setlistId = null
                 screen == Screen.ABOUT || screen == Screen.EQUALIZER -> screen = Screen.SETTINGS
@@ -201,6 +213,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
 
         ModalNavigationDrawer(
             drawerState = drawerState,
+            gesturesEnabled = !inStudio,
             drawerContent = {
                 ModalDrawerSheet {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -230,7 +243,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         DrawerItem(T.navBible, Icons.Default.MenuBook, screen == Screen.BIBLE) { go(Screen.BIBLE) }
                         DrawerItem(T.navHymns, Icons.Default.LibraryBooks, screen == Screen.HYMNS) { go(Screen.HYMNS) }
                         DrawerItem(Dicta.title, Icons.Default.Mic, screen == Screen.DICTAPHONE) { go(Screen.DICTAPHONE) }
-                        DrawerItem(Stu.title, Icons.Default.GraphicEq, screen == Screen.MINISTUDIO) { go(Screen.MINISTUDIO) }
+                        DrawerItem(Stu.title, Icons.Default.GraphicEq, inStudio) { openStudio() }
                         DrawerItem(tr("Égaliseur", "Égaliseur", "Equalizer"), Icons.Default.GraphicEq, screen == Screen.EQUALIZER) { go(Screen.EQUALIZER) }
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
@@ -273,9 +286,9 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
         ) {
             Scaffold(
             containerColor = androidx.compose.ui.graphics.Color.Transparent,
-            modifier = Modifier.paint(painterResource(R.drawable.bg_jim), sizeToIntrinsics = false, contentScale = ContentScale.Crop, alpha = 0.35f),
+            modifier = if (inStudio) Modifier else Modifier.paint(painterResource(R.drawable.bg_jim), sizeToIntrinsics = false, contentScale = ContentScale.Crop, alpha = 0.35f),
                 topBar = {
-                    TopAppBar(
+                    if (!inStudio) TopAppBar(
                         title = {
                             Text(
                                 when {
@@ -303,8 +316,8 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                 },
                 snackbarHost = { SnackbarHost(snack) },
                 bottomBar = {
-                    // Mini-lecteur eo ambony, barre de navigation fixe eo ambany
-                    Column {
+                    // Mini-lecteur sy navigation tsy ilaina ao amin'ny espace de travail Studio.
+                    if (!inStudio) Column {
                         val mini = vm.currentTrack
                         // Baiboly: mini-lecteur miseho foana (na tsy misy hira mandeha) mba afaka henoina
                         val idleMini = mini == null && screen == Screen.BIBLE
@@ -338,7 +351,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                             onOpenBible = { screen = Screen.BIBLE },
                             onOpenHymns = { screen = Screen.HYMNS },
                             onOpenDictaphone = { screen = Screen.DICTAPHONE },
-                            onOpenMiniStudio = { screen = Screen.MINISTUDIO },
+                            onOpenMiniStudio = { openStudio() },
                             onOpenSetlists = {
                                 setlistId = null
                                 screen = Screen.SETLISTS
@@ -349,15 +362,15 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         Screen.LIBRARY -> {
                             val c = libCategory
                             if (c == null) LibraryHome(vm) { libCategory = it }
-                            else TrackListScreen(vm, c, false, onOpenConcert = { showConcert = true }, onOpenStudio = { screen = Screen.MINISTUDIO }) { showPlayer = true }
+                            else TrackListScreen(vm, c, false, onOpenConcert = { showConcert = true }, onOpenStudio = { openStudio() }) { showPlayer = true }
                         }
-                        Screen.FAVORITES -> TrackListScreen(vm, null, true, onOpenStudio = { screen = Screen.MINISTUDIO }) { showPlayer = true }
+                        Screen.FAVORITES -> TrackListScreen(vm, null, true, onOpenStudio = { openStudio() }) { showPlayer = true }
                         Screen.SETTINGS -> SettingsScreen(vm, bioHardware, onOpenAbout = { screen = Screen.ABOUT }, onOpenEq = { screen = Screen.EQUALIZER })
                         Screen.ABOUT -> AboutScreen()
                         Screen.BIBLE -> BibleScreen(vm)
                         Screen.HYMNS -> HymnScreen(vm)
                         Screen.DICTAPHONE -> DictaphoneScreen(vm)
-                        Screen.MINISTUDIO -> MiniStudioScreen()
+                        Screen.MINISTUDIO -> MiniStudioScreen(onExit = { goBack() })
                         Screen.EQUALIZER -> EqualizerScreen(vm)
                     }
                 }
@@ -397,6 +410,7 @@ private fun QuickSwitch(label: String, checked: Boolean, enabled: Boolean, onCha
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TrackListScreen(
     vm: AppViewModel,
@@ -411,7 +425,8 @@ fun TrackListScreen(
     var sort by remember { mutableStateOf(0) }
     var sortMenu by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<String>()) }
-    val selectable = category == Cat.COMPLETS
+    val canCopyToConcert = category == Cat.COMPLETS
+    val selectable = canCopyToConcert || category == Cat.CONCERT
     var toRename by remember { mutableStateOf<Track?>(null) }
     var toDelete by remember { mutableStateOf<Track?>(null) }
 
@@ -495,10 +510,22 @@ fun TrackListScreen(
                 allIds.isNotEmpty() && validSelected.containsAll(allIds) -> ToggleableState.On
                 else -> ToggleableState.Indeterminate
             }
+            val copyButton: @Composable () -> Unit = {
+                JimButton(
+                    enabled = validSelected.isNotEmpty() && !vm.importing,
+                    onClick = {
+                        vm.copyToConcert(validSelected)
+                        selected = emptySet()
+                    }
+                ) {
+                    JimIcon(Icons.Default.ContentCopy, null, Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text(T.copyToConcert)
+                }
+            }
+
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 8.dp, end = 16.dp),
+                Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TriStateCheckbox(
@@ -513,16 +540,38 @@ fun TrackListScreen(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                JimButton(
-                    enabled = validSelected.isNotEmpty() && !vm.importing,
-                    onClick = {
-                        vm.copyToConcert(validSelected)
-                        selected = emptySet()
-                    }
+                if (canCopyToConcert && validSelected.isEmpty()) copyButton()
+            }
+            if (validSelected.isNotEmpty()) {
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    JimIcon(Icons.Default.ContentCopy, null, Modifier.size(18.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(T.copyToConcert)
+                    if (canCopyToConcert) copyButton()
+                    JimOutlinedButton(
+                        enabled = !vm.importing && !StudioSend.running,
+                        onClick = {
+                            // Membership comes from checkboxes; sequence comes from the displayed sort,
+                            // not from the order in which the user tapped the checkboxes.
+                            val selection = sorted.filter { it.id in validSelected }
+                            val projectName = when {
+                                selection.size == 1 -> selection.first().title
+                                category == Cat.CONCERT -> Stu.concertTrack
+                                else -> tr("Playback voafantina", "Playbacks sélectionnés", "Selected playbacks")
+                            }
+                            studioUi.ask(
+                                selection.map { vm.studioSource(it) },
+                                projectName,
+                                concert = category == Cat.CONCERT,
+                                selectedOnly = true
+                            )
+                        }
+                    ) {
+                        JimIcon(Icons.Default.GraphicEq, null, Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(Stu.sendToStudio)
+                    }
                 }
             }
             HorizontalDivider()

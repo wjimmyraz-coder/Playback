@@ -81,7 +81,7 @@ object StudioSend {
     private class Prepared(val rel: String, val frames: Long, val key: Int, val bpm: Int)
 
     /**
-     * @param concert true = clips misesy ao amin'ny piste « Concert » araka ny ordre; false = piste iray ho an'ny playback iray.
+     * @param concert true = clips misesy ao amin'ny piste « Concert » araka ny ordre; false = fandefasana mahazatra (clip iray na maromaro misesy).
      * @param existingId tetikasa efa misy hampiana azy (null = tetikasa vaovao).
      */
     fun send(ctx: Context, sources: List<StudioSource>, projectName: String, concert: Boolean, existingId: String?) {
@@ -113,7 +113,11 @@ object StudioSend {
                     cursor += prep.frames + gap
                 }
                 var p = (if (existingId != null) store.load(existingId) else null) ?: store.create(projectName)
-                val trackName = if (concert) Stu.concertTrack else sources[0].title.take(40)
+                val trackName = when {
+                    concert -> Stu.concertTrack
+                    sources.size == 1 -> sources.first().title.take(40)
+                    else -> projectName.take(40)
+                }
                 p = StudioOps.addTrack(p, StudioTrack(StudioIds.newId("t"), trackName, StudioTrackType.INSTRU, clips = clips))
                 val first = clips.first()
                 if (p.key < 0 && first.key >= 0) p = p.copy(key = first.key)
@@ -190,14 +194,14 @@ object StudioSend {
 // =====================================================================
 
 class StudioSendUi {
-    class Pending(val sources: List<StudioSource>, val name: String, val concert: Boolean)
+    class Pending(val sources: List<StudioSource>, val name: String, val concert: Boolean, val selectedOnly: Boolean)
 
     var pending by mutableStateOf<Pending?>(null)
     var waitingOpen by mutableStateOf(false)
 
-    fun ask(sources: List<StudioSource>, name: String, concert: Boolean) {
+    fun ask(sources: List<StudioSource>, name: String, concert: Boolean, selectedOnly: Boolean = false) {
         if (StudioSend.running || sources.isEmpty()) return
-        pending = Pending(sources, name, concert)
+        pending = Pending(sources, name, concert, selectedOnly)
     }
 }
 
@@ -226,11 +230,15 @@ fun StudioSendHost(ui: StudioSendUi, onOpenStudio: () -> Unit) {
         }
         JimAlertDialog(
             onDismissRequest = { ui.pending = null },
-            title = { Text(if (pd.concert) Stu.sendConcertTitle else Stu.sendTitle) },
+            title = { Text(if (pd.concert && !pd.selectedOnly) Stu.sendConcertTitle else Stu.sendTitle) },
             text = {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        if (pd.concert) Stu.sendConcertInfo(pd.sources.size) else pd.sources[0].title,
+                        when {
+                            pd.concert && !pd.selectedOnly -> Stu.sendConcertInfo(pd.sources.size)
+                            pd.sources.size == 1 -> pd.sources.first().title
+                            else -> T.selectedCount(pd.sources.size)
+                        },
                         fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
                     )
                     JimButton(onClick = { go(null) }, modifier = Modifier.fillMaxWidth()) { Text(Stu.newProject, color = s.onButton) }
