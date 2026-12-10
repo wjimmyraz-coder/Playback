@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Stop
@@ -90,6 +91,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -99,6 +102,7 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
     var drag by remember { mutableStateOf<Float?>(null) }
     var showSleep by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
+    var showEqualizer by remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
     val screenW = LocalConfiguration.current.screenWidthDp
     val tablet = screenW >= 600
@@ -361,7 +365,33 @@ fun PlayerScreen(vm: AppViewModel, onClose: () -> Unit) {
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        JimOutlinedButton(
+            onClick = { showEqualizer = true },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            JimIcon(Icons.Default.GraphicEq, null, Modifier.size(18.dp))
+            Spacer(Modifier.size(8.dp))
+            Text(Screen.EQUALIZER.label, textAlign = TextAlign.Center)
+        }
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (showEqualizer) {
+        Dialog(
+            onDismissRequest = { showEqualizer = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Column(Modifier.fillMaxSize().skinBackground().systemBarsPadding()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { showEqualizer = false }) {
+                        JimIcon(Icons.Default.KeyboardArrowDown, T.close)
+                    }
+                    Text(Screen.EQUALIZER.label, style = MaterialTheme.typography.titleMedium)
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) { EqualizerScreen(vm) }
+            }
+        }
     }
 
     if (showInfo) {
