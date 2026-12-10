@@ -420,6 +420,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun storageBytes(): Long = lib.totalSize()
 
+    /** Mini Studio: toetran'ny hira (fichier original vakiana fotsiny, tonalité, BPM, vitesse sy transposition ankehitriny). */
+    fun studioSource(t: Track): StudioSource {
+        val semis = if (currentId == t.id) semitones else prefs.getSemis(t.id)
+        return StudioSource(t.id, t.title, lib.fileOf(t), t.key, t.bpm, speed, semis)
+    }
+
     // ================= Player =================
 
     private fun pitchFor(semi: Int): Float = 2.0.pow(semi / 12.0).toFloat()

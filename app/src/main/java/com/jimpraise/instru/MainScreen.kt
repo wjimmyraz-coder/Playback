@@ -96,7 +96,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 enum class Screen {
-    HOME, LIBRARY, PLAYER, FAVORITES, SETTINGS, ABOUT, SETLISTS, BIBLE, HYMNS, DICTAPHONE, EQUALIZER;
+    HOME, LIBRARY, PLAYER, FAVORITES, SETTINGS, ABOUT, SETLISTS, BIBLE, HYMNS, DICTAPHONE, EQUALIZER, MINISTUDIO;
 
     /** Titre (miova araka ny langue). */
     val label: String
@@ -112,12 +112,13 @@ enum class Screen {
             HYMNS -> T.navHymns
             DICTAPHONE -> Dicta.title
             EQUALIZER -> tr("Égaliseur", "Égaliseur", "Equalizer")
+            MINISTUDIO -> Stu.title
         }
 
     /** Onglet ambany asongadina rehefa eto ny pejy. */
     val navTab: Screen
         get() = when (this) {
-            HOME, SETLISTS, FAVORITES -> HOME
+            HOME, SETLISTS, FAVORITES, MINISTUDIO -> HOME
             ABOUT, SETTINGS, EQUALIZER -> SETTINGS
             else -> this
         }
@@ -229,6 +230,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         DrawerItem(T.navBible, Icons.Default.MenuBook, screen == Screen.BIBLE) { go(Screen.BIBLE) }
                         DrawerItem(T.navHymns, Icons.Default.LibraryBooks, screen == Screen.HYMNS) { go(Screen.HYMNS) }
                         DrawerItem(Dicta.title, Icons.Default.Mic, screen == Screen.DICTAPHONE) { go(Screen.DICTAPHONE) }
+                        DrawerItem(Stu.title, Icons.Default.GraphicEq, screen == Screen.MINISTUDIO) { go(Screen.MINISTUDIO) }
                         DrawerItem(tr("Égaliseur", "Égaliseur", "Equalizer"), Icons.Default.GraphicEq, screen == Screen.EQUALIZER) { go(Screen.EQUALIZER) }
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
@@ -336,6 +338,7 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                             onOpenBible = { screen = Screen.BIBLE },
                             onOpenHymns = { screen = Screen.HYMNS },
                             onOpenDictaphone = { screen = Screen.DICTAPHONE },
+                            onOpenMiniStudio = { screen = Screen.MINISTUDIO },
                             onOpenSetlists = {
                                 setlistId = null
                                 screen = Screen.SETLISTS
@@ -346,14 +349,15 @@ fun MainScreen(vm: AppViewModel, onPick: () -> Unit, bioHardware: () -> Boolean)
                         Screen.LIBRARY -> {
                             val c = libCategory
                             if (c == null) LibraryHome(vm) { libCategory = it }
-                            else TrackListScreen(vm, c, false, onOpenConcert = { showConcert = true }) { showPlayer = true }
+                            else TrackListScreen(vm, c, false, onOpenConcert = { showConcert = true }, onOpenStudio = { screen = Screen.MINISTUDIO }) { showPlayer = true }
                         }
-                        Screen.FAVORITES -> TrackListScreen(vm, null, true) { showPlayer = true }
+                        Screen.FAVORITES -> TrackListScreen(vm, null, true, onOpenStudio = { screen = Screen.MINISTUDIO }) { showPlayer = true }
                         Screen.SETTINGS -> SettingsScreen(vm, bioHardware, onOpenAbout = { screen = Screen.ABOUT }, onOpenEq = { screen = Screen.EQUALIZER })
                         Screen.ABOUT -> AboutScreen()
                         Screen.BIBLE -> BibleScreen(vm)
                         Screen.HYMNS -> HymnScreen(vm)
                         Screen.DICTAPHONE -> DictaphoneScreen(vm)
+                        Screen.MINISTUDIO -> MiniStudioScreen()
                         Screen.EQUALIZER -> EqualizerScreen(vm)
                     }
                 }
@@ -399,8 +403,10 @@ fun TrackListScreen(
     category: Int?,
     favoritesOnly: Boolean,
     onOpenConcert: () -> Unit = {},
+    onOpenStudio: () -> Unit = {},
     onOpenPlayer: () -> Unit
 ) {
+    val studioUi = remember { StudioSendUi() }
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(0) }
     var sortMenu by remember { mutableStateOf(false) }
@@ -467,6 +473,19 @@ fun TrackListScreen(
                 JimIcon(Icons.Default.Mic, null, Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))
                 Text(T.concertMode)
+            }
+            JimOutlinedButton(
+                onClick = {
+                    studioUi.ask(list.map { vm.studioSource(it) }, Stu.concertTrack, true)
+                },
+                enabled = list.isNotEmpty() && !StudioSend.running,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            ) {
+                JimIcon(Icons.Default.GraphicEq, null, Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(Stu.sendConcertBtn)
             }
         }
         if (selectable && inCat.isNotEmpty()) {
@@ -538,12 +557,15 @@ fun TrackListScreen(
                             onOpenPlayer()
                         },
                         onRename = { toRename = t },
-                        onDelete = { toDelete = t }
+                        onDelete = { toDelete = t },
+                        onSendStudio = { studioUi.ask(listOf(vm.studioSource(t)), t.title, false) }
                     )
                 }
             }
         }
     }
+
+    StudioSendHost(studioUi, onOpenStudio)
 
     toRename?.let { t ->
         var text by remember(t.id) { mutableStateOf(t.title) }
@@ -645,7 +667,8 @@ private fun TrackRow(
     onCheck: () -> Unit,
     onClick: () -> Unit,
     onRename: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onSendStudio: () -> Unit = {}
 ) {
     val current = vm.currentId == t.id
     var menu by remember { mutableStateOf(false) }
@@ -696,6 +719,10 @@ private fun TrackRow(
                         DropdownMenuItem(text = { Text(T.rename) }, onClick = {
                             menu = false
                             onRename()
+                        })
+                        DropdownMenuItem(text = { Text(Stu.sendToStudio) }, onClick = {
+                            menu = false
+                            onSendStudio()
                         })
                         DropdownMenuItem(text = { Text(T.delete) }, onClick = {
                             menu = false

@@ -82,7 +82,8 @@ fun HomeScreen(
     onOpenSetlists: () -> Unit,
     onOpenBible: () -> Unit = {},
     onOpenHymns: () -> Unit = {},
-    onOpenDictaphone: () -> Unit = {}
+    onOpenDictaphone: () -> Unit = {},
+    onOpenMiniStudio: () -> Unit = {}
 ) {
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     val last = vm.tracks.firstOrNull { it.id == vm.lastId }
@@ -110,6 +111,7 @@ fun HomeScreen(
             onOpenHymns
         ),
         HomeTile(Dicta.title, Dicta.tileSub, Icons.Default.Mic, onOpenDictaphone),
+        HomeTile(Stu.title, Stu.tileSub, Icons.Default.GraphicEq, onOpenMiniStudio),
         HomeTile(
             T.navFavorites,
             T.playbacks(vm.tracks.count { it.favorite }),

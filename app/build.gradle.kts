@@ -11,8 +11,8 @@ android {
         applicationId = "com.jimpraise.instru"
         minSdk = 26
         targetSdk = 34
-        versionCode = 18
-        versionName = "1.4.7"
+        versionCode = 20
+        versionName = "1.4.9"
     }
 
     signingConfigs {
